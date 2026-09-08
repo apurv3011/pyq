@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PYQ Practice — Subject Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Subject Dashboard</h1>
+  </header>
+
+  <div class="dash-intro">
+    <div class="kicker">GS PRELIMS &amp; MAINS &middot; PREVIOUS YEAR QUESTIONS</div>
+    <p>Pick a subject to start topic-wise or exam-wise PYQ practice. Subjects marked "in progress" will be wired up as their question sets get added.</p>
+  </div>
+
+  <div class="stats-line">
+    <span><strong id="stat-ready">0</strong> ready to practice</span>
+    <span><strong id="stat-pending">0</strong> in progress</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="watermark" aria-hidden="true">Made with ❤ by Ⓐ</div>
+</div>
+
+<script>
+  var subjects = [
+    {
+      name: "General Science",
+      desc: "Physics, chemistry, biology &amp; tech — PYQs by era.",
+      href: "science.html",
+      ready: true,
+      icon: '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'
+    },
+    {
+      name: "Polity &amp; Governance",
+      desc: "Constitution, institutions, amendments, schemes.",
+      href: "polity.html",
+      ready: false,
+      icon: '<path d="M12 3v18M6 7h12M6 7l-3 6a3 3 0 006 0zM18 7l-3 6a3 3 0 006 0z"/>'
+    },
+    {
+      name: "Geography",
+      desc: "Physical, Indian &amp; world geography, mapping.",
+      href: "geography.html",
+      ready: true,
+      icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
+    },
+    {
+      name: "History",
+      desc: "Ancient, medieval &amp; modern India, freedom struggle.",
+      href: "history.html",
+      ready: true,
+      icon: '<path d="M4 21h16M5 21V8M19 21V8M3 8h18M6 8V5M18 8V5M4 5h16"/>'
+    },
+    {
+      name: "Economy",
+      desc: "Macro &amp; micro concepts, budget, banking, indices.",
+      href: "economy.html",
+      ready: false,
+      icon: '<path d="M5 20V15M11 20V10M17 20V4"/>'
+    },
+    {
+      name: "Environment &amp; Ecology",
+      desc: "Ecosystems, biodiversity, climate policy, conventions.",
+      href: "environment.html",
+      ready: false,
+      icon: '<path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16z"/><path d="M4 20L12 12"/>'
+    },
+    // {
+    //   name: "Art &amp; Culture",
+    //   desc: "Architecture, dance forms, festivals, heritage.",
+    //   href: "art-culture.html",
+    //   ready: false,
+    //   icon: '<path d="M14 4l6 6-8 8-6 2 2-6 6-8z"/><path d="M8 16l-3 3"/>'
+    // },
+    // {
+    //   name: "Current Affairs",
+    //   desc: "Monthly digest, schemes &amp; reports in the news.",
+    //   href: "current-affairs.html",
+    //   ready: false,
+    //   icon: '<path d="M4 5h16v13a2 2 0 01-2 2H6a2 2 0 01-2-2V5z"/><path d="M4 5l4-2h8l4 2M8 9h8M8 13h8M8 17h4"/>'
+    // }
+  ];
+
+  var grid = document.getElementById('grid');
+  var readyCount = 0, pendingCount = 0;
+
+  subjects.forEach(function(s){
+    if (s.ready) readyCount++; else pendingCount++;
+
+    var card = document.createElement('a');
+    card.className = 'subject-card ' + (s.ready ? 'ready' : 'pending');
+    card.href = s.href;
+    if (!s.ready) card.setAttribute('aria-disabled', 'true');
+
+    card.innerHTML =
+      '<div class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + s.icon + '</svg></div>' +
+      '<h2>' + s.name + '</h2>' +
+      '<p class="desc">' + s.desc + '</p>' +
+      '<span class="status-pill"><span class="dot"></span>' + (s.ready ? 'Ready' : 'In progress') + '</span>';
+
+    grid.appendChild(card);
+  });
+
+  document.getElementById('stat-ready').textContent = readyCount;
+  document.getElementById('stat-pending').textContent = pendingCount;
+</script>
+</body>
+</html>
