@@ -389,6 +389,7 @@
     state.selections[state.pos] = idx;
     var rows = document.querySelectorAll('#options .opt');
     rows.forEach(function(r,i){ r.classList.toggle('selected', i===idx); });
+    revealAnswer();
   }
 
   function revealAnswer(){
