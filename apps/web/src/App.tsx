@@ -1,0 +1,151 @@
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import Home from './pages/Home';
+import Subjects from './pages/Subjects';
+import SubjectPage from './pages/Subject';
+import Practice from './pages/Practice';
+import StatsPage from './pages/Stats';
+import ProfilePage from './pages/Profile';
+import QuizSetup from './pages/QuizSetup';
+import QuizPage from './pages/Quiz';
+import SmartStart from './pages/SmartStart';
+import Notebook from './pages/Notebook';
+import Heatmap from './pages/Heatmap';
+import Login from './pages/auth/Login';
+import Signup from './pages/auth/Signup';
+import Forgot from './pages/auth/Forgot';
+import Verify from './pages/auth/Verify';
+import Welcome from './pages/auth/Welcome';
+import { AuthProvider, useAuth } from './lib/auth';
+import { Brand } from './lib/Brand';
+import { api } from './api';
+import { useAsync } from './lib/useAsync';
+import { ChromeProvider, useChrome } from './lib/chrome';
+import { Icon } from './lib/Icons';
+import { daysUntil } from './lib/time';
+import { useTheme } from './lib/theme';
+
+const SIDE: [string, string, string][] = [
+  ['/', 'Overview', 'overview'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/quiz/smart', 'Smart Quiz', 'smart'], ['/notebook', 'Notebook', 'notebook'],
+  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
+];
+const TABS: [string, string, string][] = [
+  ['/', 'Practice', 'overview'], ['/subjects', 'Subjects', 'subjects'], ['/notebook', 'Notebook', 'notebook'], ['/heatmap', 'Heatmap', 'heatmap'], ['/profile', 'Profile', 'profile'],
+];
+
+function ThemeButton({ compact = false }: { compact?: boolean }) {
+  const [t, set] = useTheme();
+  return (
+    <button className="theme-btn" onClick={() => set(t === 'dark' ? 'light' : 'dark')} aria-label="Switch theme" title="Switch theme">
+      <Icon name={t === 'dark' ? 'sun' : 'moon'} size={18} />{!compact && (t === 'dark' ? 'Light theme' : 'Dark theme')}
+    </button>
+  );
+}
+const useActive = (to: string) => {
+  const loc = useLocation();
+  const [path, query] = to.split('?');
+  if (query) return loc.pathname === path && loc.search.includes(query.split('=')[1]);
+  if (path === '/') return loc.pathname === '/';
+  if (path === '/quiz/new') return loc.pathname === '/quiz/new';
+  if (path === '/quiz/smart') return loc.pathname === '/quiz/smart';
+  if (path === '/practice') return loc.pathname === '/practice' && !loc.search.includes('bookmarked');
+  return loc.pathname.startsWith(path);
+};
+function SideItem({ to, label, icon, tab = false }: { to: string; label: string; icon: string; tab?: boolean }) {
+  const on = useActive(to);
+  return <Link to={to} className={(tab ? '' : 'nav-item ') + (on ? 'active' : '')}><Icon name={icon} size={tab ? 22 : 20} />{label}</Link>;
+}
+
+function Sidebar() {
+  const me = useAsync(() => api.profile(), []);
+  const { user, logout } = useAuth();
+  const left = me.data?.targetDate ? daysUntil(me.data.targetDate) : null;
+  return (
+    <aside className="side">
+      <Brand />
+      {SIDE.map(([to, label, icon]) => <SideItem key={to} to={to} label={label} icon={icon} />)}
+      {/* <div className="side-foot">
+        <div className="countdown">
+          {left != null && left >= 0
+            ? <><b>{me.data?.targetExam || 'Exam'}</b><p><span className="cd-n">{left}</span> day{left === 1 ? '' : 's'} to go</p></>
+            : <><b>{me.data?.targetExam || 'Your exam'}</b><p>Set your exam date to see a countdown.</p><Link to="/profile">Set date</Link></>}
+        </div>
+        <ThemeButton />
+        <div className="userchip">
+          <span className="uavatar" aria-hidden="true">{user?.name?.[0]?.toUpperCase()}</span>
+          <span className="uwho"><b>{user?.name}</b><small>{user?.email ?? (user?.mobile ? `+91 ${user.mobile}` : '')}</small></span>
+          <button className="usignout" onClick={logout} title="Sign out" aria-label="Sign out"><Icon name="signout" size={18} /></button>
+        </div>
+      </div> */}
+    </aside>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { hidden } = useChrome();
+  const { user } = useAuth();
+  const [dismissed, setDismissed] = useState(false);
+  const loc = useLocation();
+  const narrow = ['/practice', '/quiz', '/s/'].some((p) => loc.pathname.startsWith(p));
+  // the page keeps the same position in the tree whether or not the chrome is shown, so it is never remounted
+  return (
+    <div className={hidden ? 'fullscreen' : 'shell'}>
+      {!hidden && <Sidebar />}
+      <div className={hidden ? 'fs-body' : 'content'}>
+        {!hidden && <div className="mbar"><Brand /><ThemeButton compact /></div>}
+        {!hidden && user?.email && !user.emailVerified && !dismissed && (
+          <div className="vbanner" role="status">
+            <span>Verify your email to protect your account.</span>
+            <Link to="/verify">Verify now</Link>
+            <button onClick={() => setDismissed(true)} aria-label="Dismiss">Later</button>
+          </div>
+        )}
+        <div className={'page' + (narrow ? ' narrow' : '') + (hidden ? ' bare' : '')}>{children}</div>
+      </div>
+      {!hidden && <nav className="tabbar" aria-label="Main">{TABS.map(([to, label, icon]) => <SideItem key={to} to={to} label={label} icon={icon} tab />)}</nav>}
+    </div>
+  );
+}
+
+const AUTH_PATHS = ['/login', '/signup', '/forgot'];
+const STANDALONE = ['/welcome', '/verify'];
+
+function Gate() {
+  const { user } = useAuth();
+  const loc = useLocation();
+  if (user === undefined) return <div className="splash"><Brand /><p className="muted">Loading…</p></div>;
+  if (!user) {
+    if (AUTH_PATHS.includes(loc.pathname)) {
+      return <Routes><Route path="/login" element={<Login />} /><Route path="/signup" element={<Signup />} /><Route path="/forgot" element={<Forgot />} /></Routes>;
+    }
+    return <Navigate to="/login" replace state={{ next: loc.pathname + loc.search }} />;
+  }
+  if (AUTH_PATHS.includes(loc.pathname)) return <Navigate to="/" replace />;
+  if (STANDALONE.includes(loc.pathname)) {
+    return <Routes><Route path="/welcome" element={<Welcome />} /><Route path="/verify" element={<Verify />} /></Routes>;
+  }
+  return (
+    <ChromeProvider>
+      <Shell>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/subjects" element={<Subjects />} />
+          <Route path="/s/:slug" element={<SubjectPage />} />
+          <Route path="/practice" element={<Practice />} />
+          <Route path="/quiz/new" element={<QuizSetup />} />
+          <Route path="/quiz/smart" element={<SmartStart />} />
+          <Route path="/quiz/:id" element={<QuizPage />} />
+          <Route path="/notebook" element={<Notebook />} />
+          <Route path="/heatmap" element={<Heatmap />} />
+          <Route path="/stats" element={<StatsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<p className="muted">Page not found.</p>} />
+        </Routes>
+      </Shell>
+    </ChromeProvider>
+  );
+}
+
+export default function App() {
+  return <AuthProvider><Gate /></AuthProvider>;
+}

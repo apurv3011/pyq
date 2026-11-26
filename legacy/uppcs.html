@@ -71,6 +71,7 @@
   <div class="watermark">made with <span>&hearts;</span> by Ⓐ </div>
 </div>
 
+<script src="qview.js"></script>
 <script src="uppcs-data.js"></script>
 <script>
 (function(){
@@ -167,28 +168,7 @@
   // ---------- question rendering ----------
   function accepted(q){ return q.a >= 0 ? [q.a].concat(q.aa || []) : []; }
 
-  function stemHTML(q){
-    var h = '<p class="q-text">' + esc(q.q) + '</p>';
-    if (q.hd) h += '<div class="q-hd">' + esc(q.hd) + '</div>';
-    if (q.s){
-      h += '<ol class="stmts">' + q.s.map(function(it){
-        var wide = it[0].length > 3;
-        var lab = wide ? it[0] : it[0] + '.';
-        return '<li' + (wide ? ' class="wide"' : '') + '><span class="lab">' + esc(lab) + '</span><span>' + esc(it[1]) + '</span></li>';
-      }).join('') + '</ol>';
-    }
-    if (q.m){
-      var m = q.m, n = Math.max(m.l.length, m.r.length), rows = '';
-      for (var i = 0; i < n; i++){
-        var L = m.l[i], R = m.r[i];
-        rows += '<tr><td>' + (L ? '<b>' + esc(L[0]) + '.</b>' + esc(L[1]) : '') + '</td><td>' + (R ? (R[0] ? '<b>' + esc(R[0]) + '.</b>' : '') + esc(R[1]) : '') + '</td></tr>';
-      }
-      var cap = m.hc || ['',''];
-      h += '<table class="mtable"><thead><tr><th>' + esc(m.h[0]) + (cap[0] ? '<small>' + esc(cap[0]) + '</small>' : '') + '</th><th>' + esc(m.h[1]) + (cap[1] ? '<small>' + esc(cap[1]) + '</small>' : '') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
-    }
-    if (q.tl) h += '<p class="q-tail">' + esc(q.tl) + '</p>';
-    return h;
-  }
+  function stemHTML(q){ return '<div class="q-text">' + QView.stem(q) + '</div>'; }
 
   function optHTML(q, i, st){
     var cls = 'opt';
@@ -198,10 +178,7 @@
       else if (st.sel === i) cls += ' incorrect';
       else cls += ' dim';
     } else if (st.sel === i) cls += ' selected';
-    var txt = q.o[i], body;
-    if (q.m && txt.indexOf('  ') > -1 && /^[A-Za-z0-9]\u2013/.test(txt)){
-      body = '<span class="chips">' + txt.split('  ').map(function(c){ return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</span>';
-    } else body = esc(txt);
+    var body = QView.opt(q, i, q.o[i]);
     return '<div class="' + cls + '" data-i="' + i + '"><span class="tag">' + LET[i] + '</span><span class="otext">' + body + '</span></div>';
   }
 
@@ -212,6 +189,7 @@
     } else {
       h += '<div class="ans-line none">The source marks this question (*): no single option is treated as correct (cancelled or answer revised). Read the note below.</div>';
     }
+    h += QView.resolved(q);
     if (q.ex) h += '<div class="etext">' + esc(q.ex) + '</div>';
     if (q.nt && q.nt.length){
       h += '<h4>Related questions &amp; notes</h4><ul>' + q.nt.map(function(n){ return '<li>' + esc(n.replace(/^\*\s*/,'')) + '</li>'; }).join('') + '</ul>';

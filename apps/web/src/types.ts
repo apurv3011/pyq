@@ -1,0 +1,77 @@
+export type Kind = 'plain' | 'match' | 'statements' | 'order' | 'pairs' | 'pairopts' | 'pairopts_raw' | 'assertion';
+export interface Payload {
+  m?: { h: string[]; hc?: string[]; l: [string, string][]; r: [string, string][] };
+  s?: [string, string][];
+  ar?: { a: string; r: string };
+  hd?: string; tl?: string; pc?: string[]; op?: [string, string][];
+}
+export interface Source { board: string; stage: string; year: number | null; label: string }
+export interface Question {
+  id: number; subject: string; subjectName?: string; topicId: number | null; topic: string | null;
+  stem: string; kind: Kind; payload: Payload; options: string[];
+  answer: number | null; accepted: number[]; explanation: string | null; notes: string[];
+  quality: 'ok' | 'corrupt' | 'needs_review'; bookmarked: boolean; sources: Source[];
+}
+export interface Subject { id: number; slug: string; name: string; count: number }
+export interface Topic { id: number; group: string; name: string; count: number }
+export interface SubjectDetail {
+  subject: { id: number; slug: string; name: string };
+  topics: Topic[]; kinds: { kind: Kind; count: number }[]; years: { min: number | null; max: number | null };
+}
+export interface Stats {
+  attempted: number; correct: number; bookmarks: number;
+  bySubject: { slug: string; name: string; attempted: number; correct: number }[];
+  weakTopics: { topicId: number; name: string; subject: string; attempted: number; correct: number; accuracy: number }[];
+}
+
+export interface Profile {
+  name: string; username: string; bio: string; avatarUrl: string; location: string; organization: string;
+  github: string; linkedin: string; targetExam: string; targetDate: string; tags: string[]; memberSince: string;
+}
+export interface SkillRow { topicId: number; name: string; subject: string; solved: number; attempted: number; accuracy: number }
+export interface Summary {
+  totalQuestions: number; solved: number; attempting: number; attempts: number; accuracy: number | null; timeMinutes: number;
+  level: { name: string; next: { name: string; at: number } | null };
+  bySubject: { slug: string; name: string; total: number; solved: number; attempted: number }[];
+  skills: { strong: SkillRow[]; developing: SkillRow[]; weak: SkillRow[] };
+  counts: { notes: number; bookmarks: number; toRevise: number };
+  streak: { current: number; max: number };
+  badges: { id: string; name: string; description: string; earned: boolean }[];
+}
+export interface Activity {
+  from: string; to: string; days: { date: string; count: number }[];
+  total: number; activeDays: number; maxStreak: number; currentStreak: number;
+}
+export interface RecentItem {
+  questionId: number; stem: string; subject: string; subjectName: string; at: string; isCorrect?: boolean; note?: string;
+}
+
+export type Bucket = 'strong' | 'average' | 'weak' | 'learning' | 'unseen';
+export interface DailyPoint { date: string; label: string; count: number; correct: number; today: boolean }
+export interface FocusTopic { topicId: number; name: string; subject: string; attempted: number; accuracy: number }
+export interface RecentQuiz { id: number; kind: string; mode: string; title: string; correct: number; total: number; marks?: number; at: string }
+export interface HomeData {
+  name: string; subject: { id: number; name: string } | null; active: QuizSummary | null;
+  take: { available: number }; smart: { queued: number }; notebook: { count: number }; bookmarks: { count: number };
+  heatmap: { preview: Bucket[]; weak: number }; streak: number; daily: DailyPoint[];
+  stats: { solved: number; total: number; accuracy: number | null; answeredToday: number };
+  focus: FocusTopic[]; recent: RecentQuiz[];
+}
+export interface QuizSummary { id: number; kind: 'quiz' | 'smart'; mode: 'practice' | 'exam'; negative: boolean; endsAt: string | null; title: string; status: string; total: number; answered: number }
+export interface QuizResult {
+  total: number; correct: number; wrong: number; skipped: number; accuracy: number; mode: 'practice' | 'exam'; negative: boolean;
+  marks?: number; maxMarks?: number; timeUsedSec?: number; timeLimitSec?: number;
+}
+export interface QuizFull extends QuizSummary {
+  serverNow: string; answers: Record<string, [number, boolean | null]>; questions: (Question & { hidden: boolean })[]; result?: QuizResult;
+}
+export interface AnswerFeedback { pending?: boolean; isCorrect?: boolean; answer?: number | null; accepted?: number[]; explanation?: string | null; notes?: string[]; answered: number }
+export interface NotebookItem { question: Question; reason: 'wrong' | 'skipped'; yourAnswer: number | null; at: string }
+export interface HeatTopic { id: number; name: string; total: number; attempted: number; correct: number; accuracy: number; bucket: Bucket; stale: boolean; lastAt: string | null }
+export interface HeatSubject { slug: string; name: string; topics: HeatTopic[]; unseen: number }
+export interface Preview { available: number; unattempted: number; toFix: number }
+
+export interface AuthUser {
+  id: number; name: string; username: string; email: string | null; mobile: string | null;
+  emailVerified: boolean; mobileVerified: boolean; hasPassword: boolean; google: boolean;
+}

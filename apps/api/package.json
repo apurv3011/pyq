@@ -1,0 +1,22 @@
+{
+  "name": "@prashnasetu/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "migrate": "node --disable-warning=ExperimentalWarning src/migrate.js",
+    "import": "node --disable-warning=ExperimentalWarning scripts/import.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "test:pg": "TEST_DB=pglite node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite-socket": "^0.3.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "prashnasetu",
+  "private": true,
+  "version": "0.1.0",
+  "description": "QuestionHour - a bridge between previous-year questions and your exam. One repo, one Node process serving API + web.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "start": "npm run start -w apps/api",
+    "db:migrate": "npm run migrate -w apps/api",
+    "db:import": "npm run import -w apps/api",
+    "test": "npm test -w apps/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
