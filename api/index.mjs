@@ -6,4 +6,4 @@ import { config, dbTarget } from '../apps/api/src/config.js';
 const db = await openDb(dbTarget());
 await migrate(db);
 
-export default createApp(db, { config });
+export default createApp(db, { webDist: config.webDist, config });

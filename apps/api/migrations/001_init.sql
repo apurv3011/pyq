@@ -1,5 +1,5 @@
 -- Portable SQL (SQLite now; the same shapes map 1:1 to PostgreSQL: INTEGER PRIMARY KEY -> BIGSERIAL, TEXT json -> JSONB)
-CREATE TABLE subjects (
+CREATE TABLE IF NOT EXISTS subjects (
   id INTEGER PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
