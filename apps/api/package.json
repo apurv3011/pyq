@@ -2,6 +2,7 @@
   "name": "@prashnasetu/api",
   "private": true,
   "type": "module",
+  "main": "src/server.js",
   "scripts": {
     "dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
     "start": "node --disable-warning=ExperimentalWarning src/server.js",

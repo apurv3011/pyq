@@ -1,6 +1,7 @@
 {
-  "name": "prashnasetu",
+  "name": "QuestionHour",
   "private": true,
+  "main": "api/index.mjs",
   "version": "0.1.0",
   "description": "QuestionHour - a bridge between previous-year questions and your exam. One repo, one Node process serving API + web.",
   "engines": {
