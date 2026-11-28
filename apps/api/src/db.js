@@ -13,6 +13,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
+import { attachDatabasePool } from '@vercel/functions';
 
 const NOW = "to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS')";   // timestamps are stored as UTC text in both databases
 const HAS_ID = new Set(['users', 'quiz_sessions', 'attempts', 'skips', 'questions', 'topics', 'subjects', 'verification_codes']);
@@ -92,6 +93,7 @@ async function openPg(url) {
   pg.types.setTypeParser(20, (v) => parseInt(v, 10));      // bigint (COUNT, SUM) -> number
   pg.types.setTypeParser(1700, (v) => parseFloat(v));      // numeric (ROUND) -> number
   const pool = new pg.Pool({ connectionString: url, max: Number(process.env.PG_POOL_MAX) || 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 15000 });
+  attachDatabasePool(pool);
   return pgApi({
     query: (ex, sql, params) => (ex ?? pool).query(sql, params),
     queryMany: (ex, sql) => (ex ?? pool).query(sql),

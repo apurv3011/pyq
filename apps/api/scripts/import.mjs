@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openDb, tx } from '../src/db.js';
 import { migrate } from '../src/migrate.js';
-import { dbTarget } from '../src/config.js';
+import { dbTarget, migrationDbTarget } from '../src/config.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const LEGACY = process.env.LEGACY_DIR || path.join(root, 'legacy');
@@ -87,8 +87,8 @@ function toRecord(r) {
   };
 }
 
-export async function importAll(db, log = console.log) {
-  await migrate(db);
+export async function importAll(db, log = console.log, { runMigrations = true } = {}) {
+  if (runMigrations) await migrate(db);
   const gens = [
     uppcs(),
     flat('polity.html', 'window.POL_DATA =', 'polity', () => 'polity'),
@@ -163,5 +163,16 @@ export async function importAll(db, log = console.log) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await importAll(await openDb(dbTarget()));
+  const migrationDb = await openDb(migrationDbTarget());
+  try {
+    await migrate(migrationDb);
+  } finally {
+    await migrationDb.close();
+  }
+  const db = await openDb(dbTarget());
+  try {
+    await importAll(db, console.log, { runMigrations: false });
+  } finally {
+    await db.close();
+  }
 }

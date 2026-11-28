@@ -3,8 +3,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const config = {
   port: Number(process.env.PORT || 3000),
-  // DATABASE_URL (a Neon / any PostgreSQL 16+ connection string) wins; otherwise a local SQLite file
-  databaseUrl: process.env.DATABASE_URL || '',
+  // Use the pooled URL for application traffic and the direct URL for migrations.
+  databaseUrl: process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || '',
+  databaseUrlUnpooled: process.env.DATABASE_URL_UNPOOLED || '',
   dbPath: process.env.DB_PATH || path.join(root, 'data', 'pyq.db'),
   webDist: path.join(root, '..', 'web', 'dist'),
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',      // OAuth client ID from Google Cloud Console
@@ -14,3 +15,4 @@ export const config = {
 };
 
 export const dbTarget = () => config.databaseUrl || config.dbPath;
+export const migrationDbTarget = () => config.databaseUrlUnpooled || dbTarget();

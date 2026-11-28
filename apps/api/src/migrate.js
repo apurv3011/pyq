@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, tx } from './db.js';
-import { dbTarget } from './config.js';
+import { migrationDbTarget } from './config.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -62,7 +62,11 @@ export async function migrate(db) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const db = await openDb(dbTarget());
-  const a = await migrate(db);
-  console.log(a.length ? `applied: ${a.join(', ')}` : 'database up to date');
+  const db = await openDb(migrationDbTarget());
+  try {
+    const a = await migrate(db);
+    console.log(a.length ? `applied: ${a.join(', ')}` : 'database up to date');
+  } finally {
+    await db.close();
+  }
 }

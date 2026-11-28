@@ -113,7 +113,7 @@ test('login: mobile in a different format, generic failure message, remember-me 
   assert.equal((await call('/api/auth/login', { method: 'POST', body: { identifier: 'bad', password: 'x' } })).status, 400);
   const stale = c.get();
   await call('/api/auth/logout', { method: 'POST', cookies: c });
-  assert.equal((await call('/api/auth/me', { cookies: { get: () => stale, set() {} } })).status, 401, 'the old cookie no longer works');
+  assert.equal((await call('/api/auth/me', { cookies: { get: () => stale, set() { } } })).status, 401, 'the old cookie no longer works');
 });
 
 test('five wrong passwords lock the account for a while, even for the right password', async () => {
@@ -158,6 +158,12 @@ test('Google: new account, repeat login, and rejected tokens', async () => {
   const r = await call('/api/auth/google', { method: 'POST', cookies: c, body: { credential: idToken({ sub: 'g-1', email: 'new.user@gmail.com', name: 'New User', picture: 'https://lh3.googleusercontent.com/a/x' }) } });
   assert.equal(r.status, 200); assert.equal(r.body.isNew, true);
   assert.equal(r.body.user.google, true); assert.equal(r.body.user.emailVerified, true); assert.equal(r.body.user.hasPassword, false);
+  const saved = await db.prepare('SELECT email, google_id, email_verified, password_hash, avatar_url FROM users WHERE id = ?').get(r.body.user.id);
+  assert.equal(saved.email, 'new.user@gmail.com');
+  assert.equal(saved.google_id, 'g-1');
+  assert.equal(saved.email_verified, 1);
+  assert.equal(saved.password_hash, null);
+  assert.equal(saved.avatar_url, 'https://lh3.googleusercontent.com/a/x');
   assert.equal((await call('/api/profile', { cookies: c })).body.avatarUrl, 'https://lh3.googleusercontent.com/a/x');
   const again = await call('/api/auth/google', { method: 'POST', cookies: jar(), body: { credential: idToken({ sub: 'g-1', email: 'new.user@gmail.com' }) } });
   assert.equal(again.body.isNew, false); assert.equal(again.body.user.id, r.body.user.id);
@@ -191,7 +197,7 @@ test('Google is refused when the server has no client ID', async () => {
 });
 
 test('profile: taken usernames are refused', async () => {
-  const c = jar(); await call('/api/auth/login', { method: 'POST', cookies: c, body: { identifier: 'lock@example.com', password: 'Correct2027' } }).catch(() => {});
+  const c = jar(); await call('/api/auth/login', { method: 'POST', cookies: c, body: { identifier: 'lock@example.com', password: 'Correct2027' } }).catch(() => { });
   const d = jar(); await signup({ identifier: 'user.two@example.com', name: 'Two' }, d);
   const taken = (await db.prepare('SELECT username FROM users WHERE email = ?').get('apurv@example.com')).username;
   const r = await call('/api/profile', { method: 'PUT', cookies: d, body: { name: 'Two', username: taken.toUpperCase() } });
@@ -200,8 +206,10 @@ test('profile: taken usernames are refused', async () => {
 
 test('dev mode can hand the code back to the browser (for local testing without an email provider)', async () => {
   const s2 = createApp(db, { config: { exposeDevCodes: true }, mailer }).listen(0);
-  const r = await fetch(`http://localhost:${s2.address().port}/api/auth/signup`, { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Dev', identifier: 'dev@example.com', password: 'DevPass2027', acceptTerms: true }) });
+  const r = await fetch(`http://localhost:${s2.address().port}/api/auth/signup`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Dev', identifier: 'dev@example.com', password: 'DevPass2027', acceptTerms: true })
+  });
   const b = await r.json();
   assert.match(b.verify.devCode, /^\d{6}$/); assert.equal(b.verify.devCode, mails.at(-1).text.match(/\b(\d{6})\b/)[1]); s2.close();
 });

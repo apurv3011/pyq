@@ -22,8 +22,8 @@ npm test                          # API + importer tests
 ```
 
 ### Use Neon
-Copy `.env.example` to `.env` and set `DATABASE_URL` to the pooled connection string from your Neon dashboard.
-The API automatically uses PostgreSQL when `DATABASE_URL` is set; otherwise it uses the local SQLite database.
+Copy `.env.example` to `.env` and set `DATABASE_URL` to Neon's pooled connection string and `DATABASE_URL_UNPOOLED` to its direct connection string.
+The API uses the pooled URL for queries and the direct URL for migrations. It uses local SQLite when neither PostgreSQL URL is set.
 Run `npm run db:migrate` to create the Neon schema, then `npm run db:import` to load the legacy question bank.
 Keep `.env` private and rotate any database password that has been committed or shared.
 The importer seeds question-bank data; existing SQLite accounts and study progress are not copied automatically.
