@@ -2483,3 +2483,8 @@ a.btn {
         grid-template-columns: minmax(70px, 110px) 1fr 40px;
     }
 }
+/* exam / stage switcher above a practice session */
+.filters.practice-exam {
+    padding: 10px 14px;
+    margin-bottom: 14px;
+}

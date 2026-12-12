@@ -4,13 +4,15 @@ import { api } from '../api';
 import type { Question } from '../types';
 import { OptionBody, Resolved, Stem } from '../lib/QView';
 import { Sources } from '../lib/Sources';
+import { ExamPicker, type ExamChoice } from '../lib/ExamPicker';
+import { useAsync } from '../lib/useAsync';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const PAGE = 50;
 const FILTERS = ['id', 'subject', 'topic', 'kind', 'status', 'year', 'board', 'exam', 'stage', 'seed', 'search'];
 
 export default function Practice() {
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const filter = useMemo(() => {
     const f: Record<string, string> = {};
     for (const k of FILTERS) { const v = sp.get(k); if (v) f[k] = v; }
@@ -30,6 +32,18 @@ export default function Practice() {
   const [note, setNote] = useState('');
   const [marked, setMarked] = useState<Record<number, boolean>>({});
   const started = useRef(Date.now());
+  // exam / stage can be changed right here; a single-question link (?id=) has nothing to filter
+  const exams = useAsync(() => (filter.id ? Promise.resolve(null) : api.exams(filter.subject)), [filter.id, filter.subject]);
+  const examValue: ExamChoice = { exam: filter.exam ?? '', stage: (filter.stage as ExamChoice['stage']) ?? '' };
+  const setExam = (v: ExamChoice) => {
+    const p = new URLSearchParams(sp);
+    if (v.exam) p.set('exam', v.exam); else p.delete('exam');
+    if (v.exam && v.stage) p.set('stage', v.stage); else p.delete('stage');
+    setSp(p, { replace: true });
+  };
+  const examBar = !filter.id && (
+    <div className="filters practice-exam"><ExamPicker exams={exams.data} value={examValue} onChange={setExam} /></div>
+  );
 
   const load = useCallback(async (offset: number) => {
     const r = await api.questions({ ...filter, limit: String(paged ? PAGE : 100), offset: String(offset) });
@@ -76,8 +90,8 @@ export default function Practice() {
   }, [choose, reveal, go]);
 
   if (err) return <p className="err">{err}</p>;
-  if (loading) return <p className="muted">Loading questions…</p>;
-  if (!q) return <p>No questions match these filters. <Link to="/">Back to subjects</Link></p>;
+  if (loading) return <>{examBar}<p className="muted">Loading questions…</p></>;
+  if (!q) return <>{examBar}<p>No questions match these filters. <Link to="/subjects">Back to subjects</Link></p></>;
 
   const isShown = !!shown[q.id];
   const accepted = new Set([...(q.answer != null ? [q.answer] : []), ...q.accepted]);
@@ -86,6 +100,7 @@ export default function Practice() {
 
   return (
     <>
+      {examBar}
       <div className="p-top">
         <Link to={filter.id ? '/profile' : filter.subject ? `/s/${filter.subject}` : filter.exam ? '/subjects' : '/'} className="back">← Back</Link>
         <span className="muted">{idx + 1} / {total.toLocaleString()}{q.topic ? ` · ${q.topic}` : ''}</span>
