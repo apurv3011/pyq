@@ -85,6 +85,20 @@ GET /api/quizzes/:id              PUT /api/quizzes/:id/answer    POST /api/quizz
 GET /api/notebook?reason=wrong|skipped&subject&limit&offset      GET /api/heatmap
 ```
 
+## Question Paper (/paper)
+Builds a printable paper of questions and options only (no answers, no source tags) in two A4 columns. Choose subjects, topics
+inside each subject, the number of questions (5-200), type, and how to pick (random, unattempted first, or
+your mistakes only). Topics ticked in one subject narrow only that subject. Questions are shared evenly between the chosen topics
+(or subjects); a topic that runs short hands its share to the others. Only questions with an official answer and no
+corruption are used. It is read-only: no quiz session or attempt is created, so a quiz in progress is untouched.
+**Download PDF** opens the browser's print dialog; choose "Save as PDF" (Chrome / Edge give the best two-column result).
+
+```
+GET /api/papers/preview?subjects&topics&kind&pick   -> { available }
+POST /api/papers {subjects,topics,kind,size,pick}   -> { title, requested, total, questions[] }
+```
+The response never contains answers, accepted answers, explanations or notes; the server strips them before sending.
+
 ## Profile page (/profile)
 LeetCode-style: avatar, bio, links and tags (editable), level, solved ring with per-subject tiles, badges, a one-year
 activity heatmap with streaks (computed in your local timezone), study stats, skills (Strong / Developing / Needs work

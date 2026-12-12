@@ -4,6 +4,7 @@ const P: Record<string, string> = {
   smart: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4',
   notebook: 'M6 3h11l3 3v15H6zM9 11h7M9 15h5',
   heatmap: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  paper: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   subjects: 'M4 6h16M4 12h16M4 18h10',
   bookmarks: 'M7 4h10v16l-5-4-5 4z',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',

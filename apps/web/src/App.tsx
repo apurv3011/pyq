@@ -7,6 +7,7 @@ import Practice from './pages/Practice';
 import StatsPage from './pages/Stats';
 import ProfilePage from './pages/Profile';
 import QuizSetup from './pages/QuizSetup';
+import PaperPage from './pages/Paper';
 import QuizPage from './pages/Quiz';
 import SmartStart from './pages/SmartStart';
 import Notebook from './pages/Notebook';
@@ -26,7 +27,7 @@ import { daysUntil } from './lib/time';
 import { useTheme } from './lib/theme';
 
 const SIDE: [string, string, string][] = [
-  ['/', 'Overview', 'overview'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/quiz/smart', 'Smart Quiz', 'smart'], ['/notebook', 'Notebook', 'notebook'],
+  ['/', 'Overview', 'overview'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/quiz/smart', 'Smart Quiz', 'smart'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
   ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
@@ -134,6 +135,7 @@ function Gate() {
           <Route path="/practice" element={<Practice />} />
           <Route path="/quiz/new" element={<QuizSetup />} />
           <Route path="/quiz/smart" element={<SmartStart />} />
+          <Route path="/paper" element={<PaperPage />} />
           <Route path="/quiz/:id" element={<QuizPage />} />
           <Route path="/notebook" element={<Notebook />} />
           <Route path="/heatmap" element={<Heatmap />} />

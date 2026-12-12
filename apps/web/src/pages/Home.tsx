@@ -73,6 +73,11 @@ export default function Home() {
         })}
       </div>
 
+      <Link to="/paper" className="dcard paper-link">
+        <span className="qa-ico" style={{ background: '#0ea5e9' }}><Icon name="paper" size={20} /></span>
+        <span><b>Question Paper</b><small>Pick subjects and topics, set the number of questions, and download a printable PDF</small></span>
+      </Link>
+
       <div className="drow2">
         <div className="dcard">
           <div className="dhead"><b>Daily Output</b><small className="muted">Last 7 days · questions answered</small></div>

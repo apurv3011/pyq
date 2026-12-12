@@ -11,7 +11,7 @@ const utc = (s) => Date.parse(String(s).replace(' ', 'T') + 'Z');
 const tzOf = (req) => { const n = parseInt(req.query.tz); return Number.isFinite(n) && n >= -720 && n <= 840 ? n : 0; };
 
 /** WHERE fragment shared by quiz creation and its preview */
-function pool(input) {
+export function pool(input) {
   const where = [GRADABLE], p = [];
   const subjects = list(input.subjects).map(String);
   const topics = list(input.topics).map(Number).filter(Number.isInteger);

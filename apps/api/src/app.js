@@ -6,6 +6,7 @@ import { LATEST } from './sql.js';
 import { mountAuth } from './auth.js';
 import { mountProfile } from './profile.js';
 import { mountQuiz } from './quiz.js';
+import { mountPaper } from './paper.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
 const clamp = (n, lo, hi, d) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
@@ -174,6 +175,7 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
 
   mountProfile(app, db);
   mountQuiz(app, db);
+  mountPaper(app, db);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown endpoint' }));
 

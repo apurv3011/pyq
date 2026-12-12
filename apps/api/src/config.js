@@ -10,8 +10,12 @@ export const config = {
   webDist: path.join(root, '..', 'web', 'dist'),
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',      // OAuth client ID from Google Cloud Console
   smtpUrl: process.env.SMTP_URL || '',                      // e.g. smtps://user:pass@smtp.example.com
+  smtpHost: process.env.SMTP_HOST || '',                    // or the split form, e.g. smtp.gmail.com
+  smtpPort: process.env.SMTP_PORT || '',                    // 465 (TLS) or 587 (STARTTLS)
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',                    // for Gmail, a 16-character app password
   exposeDevCodes: process.env.DEV_CODES === '1' ? true : process.env.DEV_CODES === '0' ? false : undefined,   // default: on in development without SMTP, off in production
-  mailFrom: process.env.MAIL_FROM || 'QuestionHour <no-reply@localhost>',
+  mailFrom: process.env.SMTP_USER || '',                    // defaults to SMTP_USER
 };
 
 export const dbTarget = () => config.databaseUrl || config.dbPath;

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
-import { createMailer } from './mailer.js';
+import { createMailer, codeEmailHtml } from './mailer.js';
 
 const scrypt = promisify(crypto.scrypt);
 export const COOKIE = 'ps_session';
@@ -100,7 +100,7 @@ export async function verifyGoogleIdToken(credential, { clientId, getKeys, now =
 }
 
 // ------------------------------------------------------------------ module
-export function mountAuth(app, db, { singleUser = false, config = {}, mailer = createMailer({ smtpUrl: config.smtpUrl, from: config.mailFrom }), fetchKeys = createKeyFetcher() } = {}) {
+export function mountAuth(app, db, { singleUser = false, config = {}, mailer = createMailer({ smtpUrl: config.smtpUrl, host: config.smtpHost, port: config.smtpPort, user: config.smtpUser, pass: config.smtpPass, from: config.mailFrom }), fetchKeys = createKeyFetcher() } = {}) {
   const q = (sql) => db.prepare(sql);
   const throttle = createThrottle();
   const exposeCodes = config.exposeDevCodes ?? (process.env.NODE_ENV !== 'production' && !mailer.configured);
@@ -180,7 +180,14 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
     const text = purpose === 'reset'
       ? `Your QuestionHour password reset code is ${code}. It expires in 15 minutes. If you did not ask for this, ignore this email.`
       : `Your QuestionHour verification code is ${code}. It expires in 15 minutes.`;
-    await mailer.send(user.email, purpose === 'reset' ? 'Reset your QuestionHour password' : 'Verify your QuestionHour email', text);
+    const html = codeEmailHtml(purpose === 'reset' ? 'Reset your password' : 'Verify your email', code,
+      purpose === 'reset' ? 'It expires in 15 minutes. If you did not ask for this, ignore this email.' : 'It expires in 15 minutes.');
+    try {
+      await mailer.send(user.email, purpose === 'reset' ? 'Reset your QuestionHour password' : 'Verify your QuestionHour email', text, html);
+    } catch (e) {
+      console.error(`[mail] could not send ${purpose} code to user ${user.id}:`, e?.message ?? e);
+      return { sent: false, channel: 'email', reason: 'mail_failed', ...(exposeCodes ? { devCode: code } : {}) };
+    }
     return { sent: true, channel: 'email', ...(exposeCodes ? { devCode: code } : {}) };
   }
 
@@ -210,7 +217,8 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
       const uid = await createUser({ name, username: await uniqueUsername(id.type === 'email' ? id.value.split('@')[0] : name), password_hash: hash, [id.type]: id.value });
       await login(req, res, uid, true);
       const user = await q('SELECT * FROM users WHERE id = ?').get(uid);
-      const verify = id.type === 'email' ? await sendCode(user, 'verify') : { sent: false, channel: 'mobile', reason: 'sms_not_configured' };
+      let verify = id.type === 'email' ? await sendCode(user, 'verify') : { sent: false, channel: 'mobile', reason: 'sms_not_configured' };
+      if (verify.reason === 'mail_failed') verify = { ...verify, sent: true };   // account exists now: land on the verify page, where "resend" can retry
       res.status(201).json({ user: shape(user), isNew: true, verify });
     } catch (e) { next(e); }
   });
@@ -254,7 +262,9 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
       if (!user.email) return bad(res, 400, 'no_email', 'Add an email address to verify.');
       if (user.email_verified) return res.json({ sent: false, already: true });
       if (await codeCooldown(user.id, 'verify')) return bad(res, 429, 'cooldown', 'Wait a few seconds before asking for another code.');
-      res.json(await sendCode(user, 'verify'));
+      const sent = await sendCode(user, 'verify');
+      if (sent.reason === 'mail_failed') return bad(res, 502, 'mail_failed', 'We could not send the email right now. Try again in a minute.');
+      res.json(sent);
     } catch (e) { next(e); }
   });
 

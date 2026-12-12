@@ -75,3 +75,15 @@ export interface AuthUser {
   id: number; name: string; username: string; email: string | null; mobile: string | null;
   emailVerified: boolean; mobileVerified: boolean; hasPassword: boolean; google: boolean;
 }
+
+export interface PaperQuestion {
+  id: number; subject: string; subjectName: string; topic: string | null;
+  stem: string; kind: Kind; payload: Payload; options: string[];
+}
+export interface Paper {
+  title: string; generatedAt: string; subjects: string[]; topics: string[];
+  requested: number; total: number; questions: PaperQuestion[];
+}
+export interface PaperRequest {
+  subjects: string[]; topics: number[]; kind?: string; size: number; pick: 'random' | 'unattempted' | 'mistakes';
+}
