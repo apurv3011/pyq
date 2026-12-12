@@ -13,6 +13,8 @@ export interface Question {
   quality: 'ok' | 'corrupt' | 'needs_review'; bookmarked: boolean; sources: Source[];
 }
 export interface Subject { id: number; slug: string; name: string; count: number }
+/** an exam questions appeared in; pre / mains are question counts per stage */
+export interface ExamInfo { slug: string; name: string; count: number; pre: number; mains: number }
 export interface Topic { id: number; group: string; name: string; count: number }
 export interface SubjectDetail {
   subject: { id: number; slug: string; name: string };

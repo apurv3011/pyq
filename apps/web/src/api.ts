@@ -1,4 +1,4 @@
-import type { AuthUser, AnswerFeedback, HeatSubject, HomeData, NotebookItem, Paper, PaperRequest, Preview, QuizFull, QuizResult, QuizSummary, Activity, Profile, Question, RecentItem, Stats, Subject, SubjectDetail, Summary } from './types';
+import type { AuthUser, AnswerFeedback, ExamInfo, HeatSubject, HomeData, NotebookItem, Paper, PaperRequest, Preview, QuizFull, QuizResult, QuizSummary, Activity, Profile, Question, RecentItem, Stats, Subject, SubjectDetail, Summary } from './types';
 
 const tz = () => -new Date().getTimezoneOffset(); // minutes east of UTC, so streaks follow your local day
 
@@ -24,6 +24,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   subjects: () => req<Subject[]>('/subjects'),
   subject: (slug: string) => req<SubjectDetail>(`/subjects/${slug}/topics`),
+  exams: (subject?: string) => req<ExamInfo[]>('/exams' + (subject ? '?' + new URLSearchParams({ subject }) : '')),
   questions: (params: Record<string, string>) =>
     req<{ total: number; items: Question[] }>('/questions?' + new URLSearchParams(params)),
   attempt: (questionId: number, selected: number, timeMs: number) =>
@@ -53,7 +54,7 @@ export const api = {
   preview: (p: Record<string, string>) => req<Preview>('/quizzes/preview?' + new URLSearchParams(p)),
   paperPreview: (p: Record<string, string>) => req<{ available: number }>('/papers/preview?' + new URLSearchParams(p)),
   createPaper: (b: PaperRequest) => req<Paper>('/papers', { method: 'POST', body: JSON.stringify(b) }),
-  createQuiz: (b: { subjects: string[]; topics: number[]; kind?: string; size: number; mode?: 'practice' | 'exam'; negative?: boolean; replace?: boolean }) =>
+  createQuiz: (b: { subjects: string[]; topics: number[]; kind?: string; exam?: string; stage?: string; size: number; mode?: 'practice' | 'exam'; negative?: boolean; replace?: boolean }) =>
     req<{ id: number; total: number }>('/quizzes', { method: 'POST', body: JSON.stringify(b) }),
   smartQuiz: (replace = false) => req<{ id: number; total: number }>('/quizzes/smart', { method: 'POST', body: JSON.stringify({ replace }) }),
   quiz: (id: number) => req<QuizFull>(`/quizzes/${id}`),

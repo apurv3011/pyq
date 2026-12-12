@@ -2,6 +2,7 @@ import { LATEST, NOTEBOOK, GRADABLE } from './sql.js';
 import { readQuestions } from './qread.js';
 import { tx } from './db.js';
 import { streaks, activeDays } from './profile.js';
+import { examIndex, examLabel, sourceFilter } from './exams.js';
 
 const j = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
@@ -11,7 +12,7 @@ const utc = (s) => Date.parse(String(s).replace(' ', 'T') + 'Z');
 const tzOf = (req) => { const n = parseInt(req.query.tz); return Number.isFinite(n) && n >= -720 && n <= 840 ? n : 0; };
 
 /** WHERE fragment shared by quiz creation and its preview */
-export function pool(input) {
+export function pool(input, exams = null) {
   const where = [GRADABLE], p = [];
   const subjects = list(input.subjects).map(String);
   const topics = list(input.topics).map(Number).filter(Number.isInteger);
@@ -21,7 +22,10 @@ export function pool(input) {
     if (!KINDS.includes(String(input.kind))) return { error: 'bad kind' };
     where.push('q.kind = ?'); p.push(String(input.kind));
   }
-  return { where: where.join(' AND '), p, subjects, topics };
+  const sf = exams ? sourceFilter({ exam: input.exam, stage: input.stage }, exams) : null;
+  if (sf?.error) return { error: sf.error };
+  if (sf) { where.push(sf.sql); p.push(...sf.p); }
+  return { where: where.join(' AND '), p, subjects, topics, exam: examLabel({ exam: input.exam, stage: input.stage }, exams) };
 }
 
 export function bucket(acc) { return acc >= 0.75 ? 'strong' : acc >= 0.5 ? 'average' : 'weak'; }
@@ -151,7 +155,7 @@ export function mountQuiz(app, db) {
   // ---------------------------------------------------------------- quizzes
   app.get('/api/quizzes/preview', async (req, res) => {
     const uid = req.uid;
-    const f = pool(req.query);
+    const f = pool(req.query, await examIndex(db));
     if (f.error) return res.status(400).json({ error: f.error });
     const r = await q(`SELECT COUNT(*) AS available,
         SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM attempts a WHERE a.user_id = ${uid} AND a.question_id = q.id)
@@ -171,7 +175,7 @@ export function mountQuiz(app, db) {
   app.post('/api/quizzes', async (req, res) => {
     const uid = req.uid;
     const b = req.body ?? {};
-    const f = pool(b);
+    const f = pool(b, await examIndex(db));
     if (f.error) return res.status(400).json({ error: f.error });
     const size = Math.min(150, Math.max(1, parseInt(b.size) || 10));
     const mode = b.mode === 'exam' ? 'exam' : 'practice';
@@ -185,6 +189,7 @@ export function mountQuiz(app, db) {
       title = `${prefix} · ${s?.name ?? f.subjects[0]}`;
       if (f.topics.length === 1) { const t = await q('SELECT name FROM topics WHERE id = ?').get(f.topics[0]); if (t) title = `${prefix} · ${t.name}`; }
     } else if (f.subjects.length > 1) title = `${prefix} · ${f.subjects.length} subjects`;
+    if (f.exam) title += ` · ${f.exam}`;
     await start({ uid, kind: 'quiz', mode, negative: mode === 'exam' && b.negative === true, title, ids, replace: b.replace === true }, res);
   });
 

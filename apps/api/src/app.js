@@ -7,6 +7,7 @@ import { mountAuth } from './auth.js';
 import { mountProfile } from './profile.js';
 import { mountQuiz } from './quiz.js';
 import { mountPaper } from './paper.js';
+import { examIndex, examCounts, sourceFilter } from './exams.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
 const clamp = (n, lo, hi, d) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
@@ -74,10 +75,14 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
     res.json({ subject: s, topics, kinds, years });
   });
 
+  app.get('/api/exams', async (req, res) => {
+    res.json(await examCounts(db, req.query.subject ? String(req.query.subject) : ''));
+  });
+
   app.get('/api/questions', async (req, res) => {
     const uid = req.uid;
     const where = [], p = [];
-    const { subject, topic, kind, year, board, search, status } = req.query;
+    const { subject, topic, kind, year, board, search, status, exam, stage } = req.query;
     if (req.query.id) { where.push('q.id = ?'); p.push(Number(req.query.id)); }
     if (subject) { where.push('s.slug = ?'); p.push(String(subject)); }
     if (topic) { where.push('q.topic_id = ?'); p.push(Number(topic)); }
@@ -85,7 +90,9 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
       if (!KINDS.includes(String(kind))) return res.status(400).json({ error: 'bad kind' });
       where.push('q.kind = ?'); p.push(String(kind));
     }
-    if (year) { where.push('EXISTS (SELECT 1 FROM question_sources x WHERE x.question_id = q.id AND x.year = ?)'); p.push(Number(year)); }
+    const sf = sourceFilter({ exam, stage, year }, exam ? await examIndex(db) : null);   // exam, stage and year of the same paper
+    if (sf?.error) return res.status(400).json({ error: sf.error });
+    if (sf) { where.push(sf.sql); p.push(...sf.p); }
     if (board) { where.push('EXISTS (SELECT 1 FROM question_sources x WHERE x.question_id = q.id AND x.board = ?)'); p.push(String(board)); }
     if (search) { where.push('(q.stem LIKE ? OR q.payload LIKE ? OR q.options LIKE ?)'); const l = `%${String(search)}%`; p.push(l, l, l); }
     if (status === 'bookmarked') where.push(`q.id IN (SELECT question_id FROM bookmarks WHERE user_id = ${uid})`);

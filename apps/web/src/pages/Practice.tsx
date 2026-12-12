@@ -7,7 +7,7 @@ import { Sources } from '../lib/Sources';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const PAGE = 50;
-const FILTERS = ['id', 'subject', 'topic', 'kind', 'status', 'year', 'board', 'seed', 'search'];
+const FILTERS = ['id', 'subject', 'topic', 'kind', 'status', 'year', 'board', 'exam', 'stage', 'seed', 'search'];
 
 export default function Practice() {
   const [sp] = useSearchParams();
@@ -87,7 +87,7 @@ export default function Practice() {
   return (
     <>
       <div className="p-top">
-        <Link to={filter.id ? '/profile' : filter.subject ? `/s/${filter.subject}` : '/'} className="back">← Back</Link>
+        <Link to={filter.id ? '/profile' : filter.subject ? `/s/${filter.subject}` : filter.exam ? '/subjects' : '/'} className="back">← Back</Link>
         <span className="muted">{idx + 1} / {total.toLocaleString()}{q.topic ? ` · ${q.topic}` : ''}</span>
         <button className={'btn small' + (isMarked ? ' on' : '')} onClick={toggleMark}>{isMarked ? '★ Bookmarked' : '☆ Bookmark'}</button>
       </div>

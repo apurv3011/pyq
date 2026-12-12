@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
+import { ExamPicker, putExam, type ExamChoice } from '../lib/ExamPicker';
 
 const KIND_LABEL: Record<string, string> = {
   plain: 'Direct', match: 'Match the following', statements: 'Statements', order: 'Arrange / chronology',
@@ -11,7 +12,10 @@ const KIND_LABEL: Record<string, string> = {
 export default function SubjectPage() {
   const { slug = '' } = useParams();
   const nav = useNavigate();
+  const [sp] = useSearchParams();
   const d = useAsync(() => api.subject(slug), [slug]);
+  const exams = useAsync(() => api.exams(slug), [slug]);
+  const [exam, setExam] = useState<ExamChoice>({ exam: sp.get('exam') ?? '', stage: (sp.get('stage') as ExamChoice['stage']) ?? '' });
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
   const [year, setYear] = useState('');
@@ -26,6 +30,7 @@ export default function SubjectPage() {
     if (kind) p.set('kind', kind);
     if (status) p.set('status', status);
     if (year) p.set('year', year);
+    putExam(p, exam);
     if (shuffle) p.set('seed', String(Date.now() % 100000));
     nav('/practice?' + p);
   };
@@ -53,6 +58,7 @@ export default function SubjectPage() {
             <option value="bookmarked">Bookmarked</option>
           </select>
         </label>
+        <ExamPicker exams={exams.data} value={exam} onChange={setExam} />
         <label>Year
           <input value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={`${d.data.years.min ?? ''}–${d.data.years.max ?? ''}`} />
         </label>

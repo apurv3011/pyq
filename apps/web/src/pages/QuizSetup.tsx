@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { withReplace } from '../lib/startQuiz';
 import { mmss } from '../lib/time';
+import { ExamPicker, putExam, type ExamChoice } from '../lib/ExamPicker';
 import type { Preview } from '../types';
 
 const SIZES = [10, 20, 30, 50 , 100 , 150];
@@ -19,25 +20,28 @@ export default function QuizSetup() {
   const [kind, setKind] = useState('');
   const [mode, setMode] = useState<'practice' | 'exam'>('practice');
   const [negative, setNegative] = useState(false);
+  const [exam, setExam] = useState<ExamChoice>({ exam: sp.get('exam') ?? '', stage: (sp.get('stage') as ExamChoice['stage']) ?? '' });
   const [pv, setPv] = useState<Preview | null>(null);
   const [err, setErr] = useState('');
   const single = picked.length === 1 ? picked[0] : '';
   const detail = useAsync(() => (single ? api.subject(single) : Promise.resolve(null)), [single]);
+  const exams = useAsync(() => api.exams(), []);
 
   useEffect(() => {
     const p: Record<string, string> = {};
     if (picked.length) p.subjects = picked.join(',');
     if (topics.length) p.topics = topics.join(',');
     if (kind) p.kind = kind;
+    putExam(p, exam);
     api.preview(p).then(setPv).catch(() => setPv(null));
-  }, [picked, topics, kind]);
+  }, [picked, topics, kind, exam]);
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const n = Math.min(size, pv?.available ?? size);
   const start = async () => {
     setErr('');
     try {
-      const r = await withReplace((replace) => api.createQuiz({ subjects: picked, topics: single ? topics : [], kind: kind || undefined, size, mode, negative: mode === 'exam' && negative, replace }));
+      const r = await withReplace((replace) => api.createQuiz({ subjects: picked, topics: single ? topics : [], kind: kind || undefined, exam: exam.exam || undefined, stage: (exam.exam && exam.stage) || undefined, size, mode, negative: mode === 'exam' && negative, replace }));
       if (r) nav(`/quiz/${r.id}`);
     } catch (e) { setErr((e as Error).message); }
   };
@@ -82,11 +86,12 @@ export default function QuizSetup() {
           <label><input type="checkbox" checked={negative} onChange={(e) => setNegative(e.target.checked)} /> Negative marking: −⅓ of a 2-mark question (0.66)</label>
         </div>
       )}
-      <h3 className="h3">Length and type</h3>
+      <h3 className="h3">Exam, length and type</h3>
       <div className="filters">
         <label>Questions
           <select value={size} onChange={(e) => setSize(Number(e.target.value))}>{SIZES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
         </label>
+        <ExamPicker exams={exams.data} value={exam} onChange={setExam} />
         <label>Type
           <select value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         </label>
