@@ -1,6 +1,7 @@
 const P: Record<string, string> = {
   overview: 'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-4H4zM14 7h6V4h-6z',
   quiz: 'M12 3.5 20.5 12 12 20.5 3.5 12z',
+  practice: 'M5 4h14v16H5zM9 9l2 2 4-4M9 15h6',
   smart: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4',
   notebook: 'M6 3h11l3 3v15H6zM9 11h7M9 15h5',
   heatmap: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',

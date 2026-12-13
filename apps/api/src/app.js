@@ -7,7 +7,7 @@ import { mountAuth } from './auth.js';
 import { mountProfile } from './profile.js';
 import { mountQuiz } from './quiz.js';
 import { mountPaper } from './paper.js';
-import { examIndex, examCounts, sourceFilter } from './exams.js';
+import { examIndex, examCounts, examYears, sourceFilter } from './exams.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
 const clamp = (n, lo, hi, d) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
@@ -76,7 +76,15 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
   });
 
   app.get('/api/exams', async (req, res) => {
-    res.json(await examCounts(db, req.query.subject ? String(req.query.subject) : ''));
+    // the pickers offer states only; ?all=1 adds the single exams (still accepted as filters, e.g. exam=uppcs)
+    const list = await examCounts(db, req.query.subject ? String(req.query.subject) : '');   // subject: one slug or a comma list
+    res.json(req.query.all === '1' ? list : list.filter((e) => e.group));
+  });
+
+  app.get('/api/exams/years', async (req, res) => {
+    const r = await examYears(db, { exam: req.query.exam, stage: req.query.stage, subject: req.query.subject });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
   });
 
   app.get('/api/questions', async (req, res) => {
@@ -84,7 +92,10 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
     const where = [], p = [];
     const { subject, topic, kind, year, board, search, status, exam, stage } = req.query;
     if (req.query.id) { where.push('q.id = ?'); p.push(Number(req.query.id)); }
-    if (subject) { where.push('s.slug = ?'); p.push(String(subject)); }
+    if (subject) {   // one slug or a comma list
+      const ss = String(subject).split(',').map((x) => x.trim()).filter(Boolean);
+      where.push(`s.slug IN (${ss.map(() => '?').join(',')})`); p.push(...ss);
+    }
     if (topic) { where.push('q.topic_id = ?'); p.push(Number(topic)); }
     if (kind) {
       if (!KINDS.includes(String(kind))) return res.status(400).json({ error: 'bad kind' });

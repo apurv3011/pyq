@@ -273,6 +273,12 @@ input:not([type]) {
     font-size: 14.5px;
 }
 
+/* keep the paragraph breaks stored in the text: CSAT passages above their question, points in explanations */
+.q-intro,
+.expl {
+    white-space: pre-line;
+}
+
 .srcs {
     display: flex;
     flex-wrap: wrap;
@@ -2488,3 +2494,15 @@ a.btn {
     padding: 10px 14px;
     margin-bottom: 14px;
 }
+
+/* Take Quiz: Prelims / Mains choice under the exam chips */
+.chip-row.stage-row {
+    align-items: center;
+    margin-top: 8px;
+}
+.chip-row.stage-row > .muted { font-size: 12px; margin-right: 4px; }
+
+/* a whole-commission exam group ("All UP exams") reads as a heavier chip */
+.chipbtn.group { font-weight: 600; border-style: dashed; }
+.chipbtn.group.on { border-style: solid; }
+.chip-row.stage-row .year-pick { display: flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 12px; }

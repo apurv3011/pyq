@@ -9,7 +9,6 @@ import ProfilePage from './pages/Profile';
 import QuizSetup from './pages/QuizSetup';
 import PaperPage from './pages/Paper';
 import QuizPage from './pages/Quiz';
-import SmartStart from './pages/SmartStart';
 import Notebook from './pages/Notebook';
 import Heatmap from './pages/Heatmap';
 import Login from './pages/auth/Login';
@@ -27,11 +26,11 @@ import { daysUntil } from './lib/time';
 import { useTheme } from './lib/theme';
 
 const SIDE: [string, string, string][] = [
-  ['/', 'Overview', 'overview'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/quiz/smart', 'Smart Quiz', 'smart'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
+  ['/', 'Overview', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
   ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
-  ['/', 'Practice', 'overview'], ['/subjects', 'Subjects', 'subjects'], ['/notebook', 'Notebook', 'notebook'], ['/heatmap', 'Heatmap', 'heatmap'], ['/profile', 'Profile', 'profile'],
+  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/profile', 'Profile', 'profile'],
 ];
 
 function ThemeButton({ compact = false }: { compact?: boolean }) {
@@ -134,7 +133,7 @@ function Gate() {
           <Route path="/s/:slug" element={<SubjectPage />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/quiz/new" element={<QuizSetup />} />
-          <Route path="/quiz/smart" element={<SmartStart />} />
+          <Route path="/quiz/smart" element={<Navigate to="/quiz/new?type=smart" replace />} />
           <Route path="/paper" element={<PaperPage />} />
           <Route path="/quiz/:id" element={<QuizPage />} />
           <Route path="/notebook" element={<Notebook />} />

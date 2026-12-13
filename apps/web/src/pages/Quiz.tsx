@@ -170,6 +170,7 @@ export default function QuizPage() {
         <Link to="/" className="back">← Overview</Link>
         <span className="muted">{quiz.title} · {quiz.answered} of {quiz.total} answered</span>
       </div>
+      <div className="q-progress" aria-hidden><i style={{ width: `${(100 * quiz.answered) / Math.max(1, quiz.total)}%` }} /></div>
       <div className="qnav">
         {quiz.questions.map((x, i) => {
           const a = quiz.answers[String(x.id)];
@@ -201,9 +202,9 @@ export default function QuizPage() {
       <div className="p-nav">
         <button className="btn" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
         <button className="btn primary" disabled={idx >= quiz.total - 1} onClick={() => go(1)}>{mine ? 'Next →' : 'Skip →'}</button>
-        <button className="btn" onClick={finish}>Finish quiz</button>
+        <button className="btn ghost" onClick={finish}>Finish</button>
       </div>
-      <p className="muted center">Keys: 1–4 answer · ← → move. Unanswered questions go to your notebook as skipped when you finish.</p>
+      <p className="muted center q-keys">1–4 answer · ← → move · unanswered questions go to your notebook when you finish</p>
     </>
   );
 }
