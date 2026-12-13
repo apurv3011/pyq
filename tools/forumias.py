@@ -43,6 +43,7 @@ BOOKS = {
         'Reading Comprehension', 'Quantitative Aptitude', 'Logical Reasoning and Analytical Ability']),
 }
 
+SKIPPED = []
 SEC_RX = re.compile(r'^(\d{1,2})\.([12])\.\s*(UPSC|Other)', re.I)
 QNUM_RX = re.compile(r'^(\d{1,3})\s*\.\s+(?=\S)')
 SOL_RX = re.compile(r'^(\d{1,3})\s*\.\s*Solution\s*[:;]?\s*(.*)$', re.I)
@@ -321,6 +322,11 @@ def parse_book(path, conf):
                         continue
                 m = QNUM_RX.match(t)
                 is_start = m and l['bold0'] and not re.match(r'^\d+\.\d', t)
+                # mid-stem (no options yet), a wrapped line can begin with a number ("... is\n195. The torn page");
+                # a real question number is no further right than where the current question started
+                if is_start and cur is not None and cur['opt_lines'] is None and cur['lines'][0]['col'] == l['col'] \
+                        and l['x'] > cur['lines'][0]['x'] + 8:
+                    is_start = False
                 if is_start:
                     n = int(m.group(1))
                     expected = (cur['num'] + 1) if cur else None
@@ -388,13 +394,14 @@ def parse_book(path, conf):
         bad = False
         if letters[:4] != ['a', 'b', 'c', 'd'] or len(opts) < 4 or len(opts) > 5 or any(not o for o in opts):
             bad = True
-        if len(opts) >= 4 and sum(1 for o in opts if not o) >= 2:
-            skipped += 1          # answer choices are pictures (figure puzzles): unusable as text
+        if (len(opts) >= 4 and sum(1 for o in opts if not o) >= 2) or sum(1 for o in opts if o) < 2:
+            skipped += 1          # answer choices are pictures (figure puzzles) or an unreadable table: unusable as text
+            SKIPPED.append([os.path.basename(os.path.dirname(path)), key[0], key[1]])
             continue
         recs.append(dict(unit=key[0], num=key[1], section=q['section'], page=q['page'], text=qtext, options=opts,
                          letters=letters, tags=tags, ans=q.get('ans'), ans_raw=q.get('ans_raw'), expl=q.get('expl'),
                          passage=q['passage'], bad=bad))
-    print(f'  skipped {skipped} figure-only questions in {os.path.basename(path)}')
+    print(f'  skipped {skipped} questions without usable options in {os.path.basename(path)}')
     return recs
 
 
@@ -435,7 +442,7 @@ def main(folder, out):
               f'bad {sum(r.get("bad", 0) for r in rr):4d}  untagged {sum(not r["sources"] for r in rr):4d}  '
               f'kinds {dict(__import__("collections").Counter(r.get("kind", "plain") for r in rr))}')
     with open(out, 'w', encoding='utf-8') as f:
-        json.dump({'questions': allrecs}, f, ensure_ascii=False)
+        json.dump({'questions': allrecs, 'skipped_no_options': SKIPPED}, f, ensure_ascii=False)
     print('total', len(allrecs))
 
 

@@ -159,16 +159,33 @@ function toRecord(r) {
 /** both copies have an answer and they mean different options (books word and order the options differently,
  * so b's answer is mapped onto the most similar of a's options) */
 const optToks = (t) => new Set(String(t ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
-function answersDiffer(a, b) {
-  if (a.answer == null || b.answer == null) return false;
+/** index of the option in a that means b's answer (exact text first, then the most similar wording), or null */
+function mapAnswer(a, b) {
+  if (b.answer == null) return null;
   const want = norm(b.options[b.answer]);
   const exact = a.options.findIndex((o) => norm(o) === want);
-  if (exact >= 0) return exact !== a.answer;
-  if (norm(a.options[a.answer]) === want || a.answer === b.answer) return false;
+  if (exact >= 0) return exact;
+  if (a.answer != null && (norm(a.options[a.answer]) === want || a.answer === b.answer)) return a.answer;
   const wt = optToks(b.options[b.answer]);
-  let best = -1, bestSim = -1;
+  let best = null, bestSim = -1;
   a.options.forEach((o, i) => { const s = jaccard(optToks(o), wt) + (i === a.answer ? 1e-9 : 0); if (s > bestSim) { bestSim = s; best = i; } });
-  return best !== a.answer;
+  return best;
+}
+const answersDiffer = (a, b) => a.answer != null && b.answer != null && mapAnswer(a, b) !== a.answer;
+/** UPSC publishes official keys for CSE, CDS and CAPF, and the workbooks follow them */
+const officialKey = (r) => r.sources.some((s) => /^UPSC\b/.test(s.board));
+
+/**
+ * a workbook copy disagrees with the answer we hold: for a UPSC paper the workbook (official key) wins,
+ * otherwise the question is flagged for review. Returns true when it was flagged.
+ */
+function settleConflict(keep, r) {
+  const official = r.origin === 'forumias' && officialKey(r) && r.answer != null;
+  if (official && keep.conflict && !answersDiffer(keep, r)) { keep.conflict = false; return false; }   // the key settles an old disagreement
+  if (!answersDiffer(keep, r)) return false;
+  if (official) { keep.answer = mapAnswer(keep, r); keep.conflict = false; keep.officialFix = true; return false; }
+  keep.conflict = true;
+  return true;
 }
 
 function mergeNear(keep, r) {
@@ -194,7 +211,7 @@ export async function importAll(db, log = console.log, { runMigrations = true, n
   ];
   const byHash = new Map();
   const near = new NearIndex();
-  let seen = 0, merged = 0, conflicts = 0, nearMerged = 0;
+  let seen = 0, merged = 0, conflicts = 0, nearMerged = 0, pruned = 0;
   for (const g of gens) for (const raw of g) {
     seen++;
     const r = toRecord(raw);
@@ -206,7 +223,7 @@ export async function importAll(db, log = console.log, { runMigrations = true, n
         nearMerged++;
         nearLog?.push({ keep: [twin.origin, twin.stem, twin.options, twin.answer], dup: [r.stem, r.options, r.answer], sim: jaccard(twin.w.all, r.w.all) });
         mergeNear(twin, r);
-        if (answersDiffer(twin, r)) { conflicts++; twin.conflict = true; nearLog?.push({ conflict: 'near', keep: [twin.origin, twin.stem, twin.options, twin.answer], dup: [r.stem, r.options, r.answer] }); }
+        if (settleConflict(twin, r)) conflicts++;
         continue;
       }
     }
@@ -214,7 +231,7 @@ export async function importAll(db, log = console.log, { runMigrations = true, n
     if (raw.fuzzy) {     // a workbook copy of a question we already hold: keep ours, add its exams and explanation
       merged++;
       mergeNear(prev, r);
-      if (answersDiffer(prev, r)) { conflicts++; prev.conflict = true; nearLog?.push({ conflict: 'exact', keep: [prev.origin, prev.stem, prev.options, prev.answer], dup: [r.stem, r.options, r.answer] }); }
+      if (settleConflict(prev, r)) conflicts++;
       continue;
     }
     merged++;
@@ -268,10 +285,29 @@ export async function importAll(db, log = console.log, { runMigrations = true, n
     for (const r of list) for (const s of r.sources) src.push([ids.get(r.hash), s.board, s.stage, s.year, s.label]);
     await db.prepare('DELETE FROM question_sources').run();      // rebuilt from the data on every import, so re-running never duplicates rows with an empty year
     await insertMany('INSERT OR IGNORE INTO question_sources (question_id, board, stage, year, label) VALUES', src, 5);
+
+    // a re-parse of the workbooks can change a question's text (so its hash): drop workbook rows the data no
+    // longer has, unless someone has attempted, noted, bookmarked, skipped or quizzed on them
+    const live = new Set(list.map((r) => r.hash));
+    const inQuiz = new Set();
+    for (const { question_ids } of await db.prepare('SELECT question_ids FROM quiz_sessions').all()) {
+      try { for (const id of JSON.parse(question_ids)) inQuiz.add(Number(id)); } catch { /* ignore a malformed row */ }
+    }
+    const used = new Set((await db.prepare(`SELECT question_id FROM attempts UNION SELECT question_id FROM notes
+      UNION SELECT question_id FROM bookmarks UNION SELECT question_id FROM skips`).all()).map((x) => Number(x.question_id)));
+    const stale = (await db.prepare("SELECT id, source_hash FROM questions WHERE origin = 'forumias'").all())
+      .filter((q) => !live.has(q.source_hash) && !used.has(Number(q.id)) && !inQuiz.has(Number(q.id))).map((q) => q.id);
+    for (let o = 0; o < stale.length; o += 500) {
+      const part = stale.slice(o, o + 500);
+      await db.prepare(`DELETE FROM questions WHERE id IN (${part.map(() => '?').join(',')})`).run(...part);
+    }
+    pruned = stale.length;
   });
   const n = (await db.prepare('SELECT COUNT(*) n FROM questions').get()).n;
-  log(`read ${seen} records -> ${byHash.size} unique questions (${merged} exact and ${nearMerged} near duplicates merged, ${conflicts} answer conflicts flagged); db now holds ${n}`);
-  return { seen, unique: byHash.size, merged, nearMerged, conflicts };
+  const fixed = [...byHash.values()].filter((r) => r.officialFix).length;
+  const flagged = [...byHash.values()].filter((r) => r.conflict).length;
+  log(`read ${seen} records -> ${byHash.size} unique questions (${merged} exact and ${nearMerged} near duplicates merged, ${fixed} answers corrected to the official UPSC key, ${flagged} questions flagged for answer conflicts, ${pruned} obsolete workbook rows removed); db now holds ${n}`);
+  return { seen, unique: byHash.size, merged, nearMerged, conflicts, pruned };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

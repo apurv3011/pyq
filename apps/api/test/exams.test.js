@@ -32,6 +32,9 @@ test('board spellings fold into one exam', () => {
   assert.equal(examOf('U.P.P.C.S. Lower')?.slug, 'up-lower');
   assert.equal(examOf('BPSC (Pre) — Re-Exam')?.slug, 'bpsc');
   assert.equal(examOf('BPSC CDPO (Pre)')?.slug, 'bpsc-cdpo');
+  for (const b of ['UPSC CDS', 'CDS']) assert.equal(examOf(b)?.slug, 'cds', b);
+  for (const b of ['UPSC CAPF', 'CAPF']) assert.equal(examOf(b)?.slug, 'capf', b);
+  assert.equal(examOf('UPSC CSE')?.slug, 'upsc');
   assert.equal(examOf('Uttrakhand P.C.S')?.slug, 'uk-pcs');
   assert.equal(examOf('Unknown'), null);
 });
@@ -111,4 +114,15 @@ test('the exam list offers the states only', async () => {
   const list = (await get('/api/exams')).body;
   assert.ok(list.length > 0 && list.every((e) => e.group));
   assert.deepEqual(list.map((e) => e.slug), ['up-all', 'bihar-all', 'upsc-all']);
+});
+
+test('shuffled practice works with any seed (no 32-bit overflow on PostgreSQL)', async () => {
+  for (const seed of [0, 1, 50000, 99999, 123456789]) {
+    const r = await get(`/api/questions?seed=${seed}&limit=50`);
+    assert.equal(r.status, 200, `seed ${seed}`);
+    assert.deepEqual(r.body.items.map((x) => x.id).sort(), [1, 2, 3, 4, 5, 6]);
+  }
+  const a = (await get('/api/questions?seed=99999&limit=50')).body.items.map((x) => x.id);
+  const b = (await get('/api/questions?seed=99999&limit=50')).body.items.map((x) => x.id);
+  assert.deepEqual(a, b);   // same seed, same order
 });

@@ -273,6 +273,12 @@ input:not([type]) {
     font-size: 14.5px;
 }
 
+/* keep the paragraph breaks stored in the text: CSAT passages above their question, points in explanations */
+.q-intro,
+.expl {
+    white-space: pre-line;
+}
+
 .srcs {
     display: flex;
     flex-wrap: wrap;

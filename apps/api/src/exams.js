@@ -6,9 +6,9 @@
 const RULES = [
   // order matters: the specific names first ("U.P.P.C.S. Lower" is Lower Subordinate, not PCS)
   [/^(UPPCSLOWER|UPLOWER)/, 'up-lower', 'UP Lower Subordinate'],
-  [/^UTT[A-Z]*KHANDLOWER/, 'uk-lower', 'Uttarakhand Lower Subordinate'],
-  [/^UTT[A-Z]*KHANDUDA/, 'uk-uda', 'Uttarakhand UDA/LDA'],
-  [/^UTT[A-Z]*KHAND/, 'uk-pcs', 'Uttarakhand PCS'],
+  [/^(UTT[A-Z]*KHAND|UTTARANCHAL)LOWER/, 'uk-lower', 'Uttarakhand Lower Subordinate'],
+  [/^(UTT[A-Z]*KHAND|UTTARANCHAL)UDA/, 'uk-uda', 'Uttarakhand UDA/LDA'],
+  [/^(UTT[A-Z]*KHAND|UTTARANCHAL)/, 'uk-pcs', 'Uttarakhand PCS'],
   [/^UPUDA/, 'up-uda', 'UP UDA/LDA'],
   [/^UPROARO/, 'up-roaro', 'UP RO/ARO'],
   [/^UPBEO/, 'up-beo', 'UP BEO'],
@@ -17,11 +17,13 @@ const RULES = [
   [/^BPSCCDPO/, 'bpsc-cdpo', 'BPSC CDPO'],
   [/^BPSC(BLOCK|ASSISTANT|AUDITOR|OTHER)/, 'bpsc-other', 'BPSC (other posts)'],
   [/^(BPSC|BPCS|BPPCS)/, 'bpsc', 'BPSC'],
+  [/^(UPSC)?CS?DS/, 'cds', 'UPSC CDS'],          // before UPSC: "UPSC CDS" is not Civil Services
+  [/^(UPSC)?CAPF/, 'capf', 'UPSC CAPF'],
   [/^(IAS|UPSC)/, 'upsc', 'UPSC Civil Services'],
   [/^MP/, 'mppcs', 'MPPCS'],
   [/^(RAS|RAJ)/, 'ras', 'RAS (Rajasthan)'],
-  [/^CH[A-Z]*GARH/, 'cgpsc', 'Chhattisgarh PCS'],
-  [/^JHARKHAND/, 'jpsc', 'Jharkhand PCS'],
+  [/^(CH[A-Z]*GARH|CGPSC)/, 'cgpsc', 'Chhattisgarh PCS'],
+  [/^(JHARKHAND|JPSC)/, 'jpsc', 'Jharkhand PCS'],
 ];
 
 /** { slug, name } for a raw board, or null when it is unknown */
@@ -40,6 +42,8 @@ export const GROUPS = [
   ['up-all', 'Uttar Pradesh (UPPSC)', ['uppcs', 'up-lower', 'up-roaro', 'up-uda', 'up-beo']],
   ['bihar-all', 'Bihar (BPSC)', ['bpsc', 'bpsc-tre', 'bpsc-cdpo', 'bpsc-other']],
   ['upsc-all', 'UPSC (Civil Services)', ['upsc']],
+  ['cds-all', 'UPSC CDS', ['cds']],
+  ['capf-all', 'UPSC CAPF', ['capf']],
   ['raj-all', 'Rajasthan (RPSC)', ['ras']],
   ['mp-all', 'Madhya Pradesh (MPPSC)', ['mppcs']],
   ['uk-all', 'Uttarakhand (UKPSC)', ['uk-pcs', 'uk-uda', 'uk-lower']],
