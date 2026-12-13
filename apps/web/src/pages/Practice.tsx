@@ -80,14 +80,24 @@ function PracticeSession() {
     api.note(q.id).then((n) => setNote(n.body)).catch(() => {});
   }, [q?.id]);
 
+  const last = Math.min(items.length, cap) - 1;
+  // a correct pick briefly shows green, then moves on; a wrong pick stays to show the answer
+  const advance = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelAdvance = () => { clearTimeout(advance.current); advance.current = undefined; };
+  useEffect(() => cancelAdvance, [idx, key]);
   const choose = useCallback((i: number) => {
     if (!q || shown[q.id] || i >= q.options.length) return;
     setPicked((p) => ({ ...p, [q.id]: i }));
     setShown((s) => ({ ...s, [q.id]: true }));
     if (q.answer != null) api.attempt(q.id, i, Date.now() - started.current).catch(() => {});
-  }, [q, shown]);
+    const correct = q.answer === i || q.accepted.includes(i);
+    if (correct && idx < last) {
+      const from = idx;
+      cancelAdvance();
+      advance.current = setTimeout(() => setIdx((cur) => (cur === from ? cur + 1 : cur)), 800);
+    }
+  }, [q, shown, idx, last]);
   const reveal = useCallback(() => { if (q) setShown((s) => ({ ...s, [q.id]: true })); }, [q]);
-  const last = Math.min(items.length, cap) - 1;
   const go = useCallback((d: number) => setIdx((i) => Math.max(0, Math.min(last, i + d))), [last]);
 
   useEffect(() => {

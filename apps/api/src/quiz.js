@@ -97,18 +97,34 @@ export function mountQuiz(app, db) {
   app.get('/api/home', async (req, res) => {
     const uid = req.uid;
     const tz = tzOf(req);
-    const sub = req.query.subject ? await q('SELECT id, name FROM subjects WHERE slug = ?').get(String(req.query.subject)) : null;
-    const sid = sub?.id ?? null;
-    const SJ = sid ? ' AND q.subject_id = ?' : '';
-    const sp = sid ? [sid] : [];
+    const slug = req.query.subject ? String(req.query.subject) : null;
+    // the subject is matched in each query, so none of them waits for another: every query costs a round trip to the database
+    const SJ = slug ? ' AND q.subject_id = (SELECT id FROM subjects WHERE slug = ?)' : '';
+    const sp = slug ? [slug] : [];
+    const off = `${tz >= 0 ? '+' : '-'}${Math.abs(tz)} minutes`;
 
-    const cur = await active(uid);
-    const take = (await q(`SELECT COUNT(*) n FROM questions q WHERE ${GRADABLE}${SJ}`).get(...sp)).n;
-    const mistakes = await notebookCount(uid);
+    const [sub, cur, takeRow, mistakes, topicRows, perDayRows, solvedRow, acc, days, recentRows, user, bookmarks] = await Promise.all([
+      slug ? q('SELECT id, name FROM subjects WHERE slug = ?').get(slug) : null,
+      active(uid),
+      q(`SELECT COUNT(*) n FROM questions q WHERE ${GRADABLE}${SJ}`).get(...sp),
+      notebookCount(uid),
+      q(`SELECT t.id, t.name, s.slug AS subject, COUNT(*) AS attempted, SUM(l.is_correct) AS correct
+        FROM (${LATEST(uid)}) l JOIN questions q ON q.id = l.question_id JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = q.subject_id
+        WHERE 1 = 1${SJ} GROUP BY t.id, s.slug`).all(...sp),
+      // last 7 local days of answers
+      q(`SELECT date(a.created_at, ?) AS d, COUNT(*) AS c, SUM(a.is_correct) AS ok FROM attempts a
+        JOIN questions q ON q.id = a.question_id
+        WHERE a.user_id = ${uid} AND a.created_at >= datetime('now', '-9 days')${SJ} GROUP BY d`).all(off, ...sp),
+      q(`SELECT COUNT(DISTINCT a.question_id) n FROM attempts a JOIN questions q ON q.id = a.question_id
+        WHERE a.user_id = ${uid} AND a.is_correct = 1${SJ}`).get(...sp),
+      q(`SELECT COUNT(*) a, COALESCE(SUM(l.is_correct), 0) c FROM (${LATEST(uid)}) l JOIN questions q ON q.id = l.question_id WHERE 1 = 1${SJ}`).get(...sp),
+      activeDays(db, uid, tz),
+      q(`SELECT * FROM quiz_sessions WHERE user_id = ? AND status = 'finished' ORDER BY id DESC LIMIT 4`).all(uid),
+      q('SELECT name FROM users WHERE id = ?').get(uid),
+      q('SELECT COUNT(*) n FROM bookmarks WHERE user_id = ?').get(uid),
+    ]);
+    const take = takeRow.n;
 
-    const topicRows = await q(`SELECT t.id, t.name, s.slug AS subject, COUNT(*) AS attempted, SUM(l.is_correct) AS correct
-      FROM (${LATEST(uid)}) l JOIN questions q ON q.id = l.question_id JOIN topics t ON t.id = q.topic_id JOIN subjects s ON s.id = q.subject_id
-      WHERE 1 = 1${SJ} GROUP BY t.id, s.slug`).all(...sp);
     const scored = topicRows.filter((t) => t.attempted >= 3).map((t) => ({ topicId: t.id, name: t.name, subject: t.subject, attempted: t.attempted, accuracy: Math.round((100 * t.correct) / t.attempted) }));
     const focus = [...scored].sort((a, b) => a.accuracy - b.accuracy || b.attempted - a.attempted).slice(0, 3);
     const weakCount = scored.filter((t) => t.accuracy < 50).length;
@@ -116,11 +132,7 @@ export function mountQuiz(app, db) {
       .map((t) => (t.attempted < 3 ? 'learning' : bucket(t.correct / t.attempted)));
     while (preview.length < 8) preview.push('unseen');
 
-    // last 7 local days of answers
-    const off = `${tz >= 0 ? '+' : '-'}${Math.abs(tz)} minutes`;
-    const perDay = new Map((await q(`SELECT date(a.created_at, ?) AS d, COUNT(*) AS c, SUM(a.is_correct) AS ok FROM attempts a
-        JOIN questions q ON q.id = a.question_id
-        WHERE a.user_id = ${uid} AND a.created_at >= datetime('now', '-9 days')${SJ} GROUP BY d`).all(off, ...sp)).map((r) => [r.d, r]));
+    const perDay = new Map(perDayRows.map((r) => [r.d, r]));
     const now = new Date(Date.now() + tz * 60000);
     const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
     const daily = Array.from({ length: 7 }, (_, i) => {
@@ -128,22 +140,20 @@ export function mountQuiz(app, db) {
       return { date: key, label: d.toLocaleString('en', { weekday: 'short', timeZone: 'UTC' }), count: r?.c ?? 0, correct: r?.ok ?? 0, today: i === 6 };
     });
 
-    const solved = (await q(`SELECT COUNT(DISTINCT a.question_id) n FROM attempts a JOIN questions q ON q.id = a.question_id
-      WHERE a.user_id = ${uid} AND a.is_correct = 1${SJ}`).get(...sp)).n;
-    const acc = await q(`SELECT COUNT(*) a, COALESCE(SUM(l.is_correct), 0) c FROM (${LATEST(uid)}) l JOIN questions q ON q.id = l.question_id WHERE 1 = 1${SJ}`).get(...sp);
-    const st = streaks(await activeDays(db, uid, tz), tz);
+    const solved = solvedRow.n;
+    const st = streaks(days, tz);
 
-    const recent = (await q(`SELECT * FROM quiz_sessions WHERE user_id = ? AND status = 'finished' ORDER BY id DESC LIMIT 4`).all(uid))
+    const recent = recentRows
       .map((s) => { const r = result(s); return { id: s.id, kind: s.kind, mode: s.mode, title: s.title, correct: r.correct, total: r.total, marks: r.marks, at: s.finished_at }; });
 
     res.json({
-      name: (await q('SELECT name FROM users WHERE id = ?').get(uid)).name,
+      name: user.name,
       subject: sub ? { id: sub.id, name: sub.name } : null,
       active: cur ? summary(cur) : null,
       take: { available: take },
       smart: { queued: mistakes },
       notebook: { count: mistakes },
-      bookmarks: { count: (await q('SELECT COUNT(*) n FROM bookmarks WHERE user_id = ?').get(uid)).n },
+      bookmarks: { count: bookmarks.n },
       heatmap: { preview, weak: weakCount },
       streak: st.current,
       daily,
