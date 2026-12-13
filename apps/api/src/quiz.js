@@ -22,10 +22,11 @@ export function pool(input, exams = null) {
     if (!KINDS.includes(String(input.kind))) return { error: 'bad kind' };
     where.push('q.kind = ?'); p.push(String(input.kind));
   }
-  const sf = exams ? sourceFilter({ exam: input.exam, stage: input.stage }, exams) : null;
+  const year = Number(input.year) > 0 ? Number(input.year) : undefined;
+  const sf = exams ? sourceFilter({ exam: input.exam, stage: input.stage, year }, exams) : null;
   if (sf?.error) return { error: sf.error };
   if (sf) { where.push(sf.sql); p.push(...sf.p); }
-  return { where: where.join(' AND '), p, subjects, topics, exam: examLabel({ exam: input.exam, stage: input.stage }, exams) };
+  return { where: where.join(' AND '), p, subjects, topics, exam: examLabel({ exam: input.exam, stage: input.stage, year }, exams) };
 }
 
 export function bucket(acc) { return acc >= 0.75 ? 'strong' : acc >= 0.5 ? 'average' : 'weak'; }
@@ -204,7 +205,9 @@ export function mountQuiz(app, db) {
       FROM questions q WHERE ${GRADABLE} AND q.id IN (${NOTEBOOK(uid)})
       ORDER BY misses DESC, last ASC LIMIT ?`).all(size)).map((r) => r.id);
     if (!ids.length) return res.status(400).json({ error: 'Smart Quiz unlocks once you get a question wrong' });
-    await start({ uid, kind: 'smart', title: 'Smart Quiz · Fix your mistakes', ids, replace: req.body?.replace === true }, res);
+    const mode = req.body?.mode === 'exam' ? 'exam' : 'practice';
+    await start({ uid, kind: 'smart', mode, negative: mode === 'exam' && req.body?.negative === true,
+      title: `${mode === 'exam' ? 'Smart Exam' : 'Smart Quiz'} · Fix your mistakes`, ids, replace: req.body?.replace === true }, res);
   });
 
   app.get('/api/quizzes/:id', async (req, res) => {

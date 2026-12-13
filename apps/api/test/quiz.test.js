@@ -87,6 +87,11 @@ test('Smart Quiz takes the notebook, most-missed first', async () => {
   assert.equal(s.status, 201);
   const qz = (await call(`/api/quizzes/${s.body.id}`)).body;
   assert.equal(qz.kind, 'smart'); assert.equal(qz.questions[0].id, target);
+  // the same queue as a timed exam (Take Quiz → Smart, Exam mode)
+  const e = await call('/api/quizzes/smart', 'POST', { size: 5, mode: 'exam', negative: true, replace: true });
+  assert.equal(e.status, 201);
+  const ex = (await call(`/api/quizzes/${e.body.id}`)).body;
+  assert.equal(ex.mode, 'exam'); assert.equal(ex.negative, true); assert.match(ex.title, /^Smart Exam/);
 });
 test('heatmap buckets topics by accuracy, small samples are "learning", unseen are counted', async () => {
   const h = (await call('/api/heatmap')).body;

@@ -1,123 +1,134 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { Icon } from '../lib/Icons';
 import { ago } from '../lib/time';
 
-const ACTIONS = [
-  { key: 'quiz', color: '#f59e0b', icon: 'quiz' },
-  { key: 'smart', color: '#8b5cf6', icon: 'smart' },
-  { key: 'notebook', color: '#10b981', icon: 'notebook' },
-  { key: 'heatmap', color: '#6366f1', icon: 'heatmap' },
-] as const;
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
 
 export default function Home() {
   const [rev, setRev] = useState(0);
   const [subject, setSubject] = useState('');
   const subjects = useAsync(() => api.subjects(), []);
   const d = useAsync(() => api.home(subject), [rev, subject]);
-  const nav = useNavigate();
   if (d.error) return <p className="err">Could not load: {d.error}</p>;
   if (!d.data) return <p className="muted">Loading…</p>;
   const h = d.data;
   const qs = subject ? `?subject=${subject}` : '';
   const max = Math.max(1, ...h.daily.map((x) => x.count));
+  const week = h.daily.reduce((a, x) => a + x.count, 0);
 
   const discard = async () => {
     if (!h.active || !window.confirm('Discard this quiz? Answers you already gave stay in your history.')) return;
     await api.discardQuiz(h.active.id); setRev((x) => x + 1);
   };
-  const card: Record<string, { title: string; sub: string; to: string; off?: boolean }> = {
-    quiz: { title: 'Take Quiz', sub: `${h.take.available.toLocaleString()} questions`, to: `/quiz/new${qs}` },
-    smart: h.smart.queued
-      ? { title: 'Smart Quiz', sub: `${h.smart.queued.toLocaleString()} queued, most-missed first`, to: '/quiz/smart' }
-      : { title: 'Smart Quiz', sub: 'Unlocks after your first mistake', to: '/quiz/smart', off: true },
-    notebook: { title: 'Notebook', sub: `${h.notebook.count.toLocaleString()} question${h.notebook.count === 1 ? '' : 's'} to fix`, to: '/notebook' },
-    heatmap: { title: 'Memory Heatmap', sub: h.heatmap.weak ? `${h.heatmap.weak} weak topic${h.heatmap.weak === 1 ? '' : 's'} to revise` : 'No weak topics yet', to: '/heatmap' },
-  };
+
+  const tools = [
+    { to: '/notebook', icon: 'notebook', title: 'Notebook', sub: h.notebook.count ? `${plural(h.notebook.count, 'question')} to fix` : 'Nothing to fix yet' },
+    { to: '/heatmap', icon: 'heatmap', title: 'Memory Heatmap', sub: h.heatmap.weak ? `${plural(h.heatmap.weak, 'weak topic')} to revise` : 'No weak topics yet' },
+    { to: '/paper', icon: 'paper', title: 'Question Paper', sub: 'Printable PDF from any subjects and topics' },
+  ] as const;
 
   return (
-    <>
-      <div className="dtop">
-        <div><small className="muted">Hello, {h.name}</small><h2>Welcome back</h2></div>
+    <div className="m-home">
+      <header className="m-head">
+        <div>
+          <h1>{greeting()}, {h.name.split(' ')[0]}</h1>
+          <p className="muted">
+            {h.streak > 0 ? `${h.streak}-day streak` : 'Start a streak today'}
+            {' · '}{h.stats.answeredToday} answered today
+          </p>
+        </div>
         <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject filter">
           <option value="">All subjects</option>
           {subjects.data?.filter((s) => s.count > 0).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
         </select>
-        <span className="dchip" title="Consecutive days you practised">🔥 {h.streak} day{h.streak === 1 ? '' : 's'}</span>
-        <Link to="/profile" className="dchip avatar-chip" aria-label="Profile">{h.name[0]?.toUpperCase()}</Link>
-      </div>
+      </header>
 
       {h.active && (
-        <div className="resume">
+        <div className="m-resume">
+          <span className="m-dot" />
           <div>
-            <div className="resume-t">{h.active.mode === 'exam' ? 'Exam in progress' : 'Quiz in progress'}</div>
-            <div className="muted">{h.active.title} · {h.active.answered} of {h.active.total} answered{h.active.mode === 'exam' ? ' · timer is running' : ''}</div>
+            <b>{h.active.mode === 'exam' ? 'Exam in progress' : 'Quiz in progress'}</b>
+            <span className="muted">{h.active.title} · {h.active.answered}/{h.active.total} answered{h.active.mode === 'exam' ? ' · timer running' : ''}</span>
           </div>
-          <button className="btn" onClick={discard}>Discard</button>
-          <Link className="btn light" to={`/quiz/${h.active.id}`}>Resume</Link>
+          <button className="m-link" onClick={discard}>Discard</button>
+          <Link className="m-btn" to={`/quiz/${h.active.id}`}>Resume</Link>
         </div>
       )}
 
-      <div className="qa-grid">
-        {ACTIONS.map((a) => {
-          const c = card[a.key];
-          return (
-            <Link key={a.key} to={c.to} className={'dcard qa-card' + (c.off ? ' dim' : '')}
-              onClick={c.off ? (e) => { e.preventDefault(); nav('/quiz/smart'); } : undefined}>
-              <span className="qa-ico" style={{ background: a.color }}><Icon name={a.icon} size={20} /></span>
-              <b>{c.title}</b><small>{c.sub}</small>
-            </Link>
-          );
-        })}
-      </div>
+      <section className="m-hero">
+        <div>
+          <h2>{h.take.available.toLocaleString()} questions ready</h2>
+          <p className="muted">Choose subjects, exams and years, or let Smart Quiz bring back what you missed.</p>
+        </div>
+        <div className="m-hero-act">
+          {h.smart.queued > 0
+            ? <Link className="m-btn ghost" to="/quiz/new?type=smart">Smart Quiz <small>{h.smart.queued}</small></Link>
+            : <span className="m-btn ghost off" title="Unlocks after your first mistake">Smart Quiz</span>}
+          <Link className="m-btn" to={`/quiz/new${qs}`}>Take a quiz →</Link>
+        </div>
+      </section>
 
-      <Link to="/paper" className="dcard paper-link">
-        <span className="qa-ico" style={{ background: '#0ea5e9' }}><Icon name="paper" size={20} /></span>
-        <span><b>Question Paper</b><small>Pick subjects and topics, set the number of questions, and download a printable PDF</small></span>
-      </Link>
+      <section className="m-stats">
+        <div><span className="muted">Solved</span><b>{h.stats.solved.toLocaleString()}</b><small className="muted">of {h.stats.total.toLocaleString()}</small></div>
+        <div><span className="muted">Accuracy</span><b>{h.stats.accuracy == null ? '—' : `${h.stats.accuracy}%`}</b><small className="muted">latest answers</small></div>
+        <div><span className="muted">This week</span><b>{week.toLocaleString()}</b><small className="muted">answered</small></div>
+        <div><span className="muted">Streak</span><b>{h.streak}</b><small className="muted">{h.streak === 1 ? 'day' : 'days'}</small></div>
+      </section>
 
-      <div className="drow2">
-        <div className="dcard">
-          <div className="dhead"><b>Daily Output</b><small className="muted">Last 7 days · questions answered</small></div>
-          <div className="bars7">
+      <div className="m-grid">
+        <section className="m-panel">
+          <h3>Last 7 days</h3>
+          <div className="m-bars">
             {h.daily.map((x) => (
               <div key={x.date} className={x.today ? 'on' : ''} title={`${x.count} answered, ${x.correct} correct`}>
-                <em>{x.count || ''}</em><i style={{ height: `${Math.max(x.count ? 8 : 4, (x.count / max) * 100)}%` }} /><span>{x.label}</span>
+                <i style={{ height: `${x.count ? Math.max(6, (x.count / max) * 100) : 0}%` }} />
+                <span>{x.label.slice(0, 1)}</span>
               </div>
             ))}
           </div>
-        </div>
-        <div className="dcard">
-          <div className="dhead"><b>Focus next</b></div>
-          <small className="muted">Your weakest topics. Tap to quiz.</small>
-          {h.focus.length === 0 && <p className="empty small">Answer 3 or more questions in a topic and your weak spots show up here.</p>}
-          {h.focus.map((f) => (
-            <Link key={f.topicId} to={`/quiz/new?subject=${f.subject}&topic=${f.topicId}`} className="focus-row">
-              <span>{f.name}</span><span className="fbar"><i style={{ width: `${f.accuracy}%` }} /></span><b>{f.accuracy}%</b>
+        </section>
+
+        <section className="m-panel">
+          <h3>Focus next</h3>
+          {h.focus.length === 0
+            ? <p className="muted m-empty">Answer 3 or more questions in a topic and your weakest ones show up here.</p>
+            : h.focus.map((f) => (
+              <Link key={f.topicId} to={`/quiz/new?subject=${f.subject}&topic=${f.topicId}`} className="m-row">
+                <span className="m-row-t">{f.name}</span>
+                <span className="m-meter"><i style={{ width: `${f.accuracy}%` }} /></span>
+                <b>{f.accuracy}%</b>
+              </Link>
+            ))}
+        </section>
+
+        <section className="m-panel">
+          <h3>Recent</h3>
+          {h.recent.length === 0
+            ? <p className="muted m-empty">Your finished quizzes show up here.</p>
+            : h.recent.map((r) => (
+              <Link key={r.id} to={`/quiz/${r.id}`} className="m-row">
+                <span className="m-row-t">{r.title}</span>
+                <span className="muted">{ago(r.at)}</span>
+                <b>{r.correct}/{r.total}</b>
+              </Link>
+            ))}
+        </section>
+
+        <section className="m-panel">
+          <h3>Tools</h3>
+          {tools.map((t) => (
+            <Link key={t.to} to={t.to} className="m-row m-tool">
+              <span className="m-ico"><Icon name={t.icon} size={16} /></span>
+              <span className="m-row-t">{t.title}<small className="muted">{t.sub}</small></span>
+              <span className="muted">›</span>
             </Link>
           ))}
-        </div>
+        </section>
       </div>
-
-      <div className="stat3">
-        <div className="dcard"><small className="muted">Solved</small><b>{h.stats.solved.toLocaleString()}<em> /{h.stats.total.toLocaleString()}</em></b></div>
-        <div className="dcard"><small className="muted">Accuracy</small><b>{h.stats.accuracy == null ? '—' : `${h.stats.accuracy}%`}</b></div>
-        <div className="dcard"><small className="muted">Answered today</small><b>{h.stats.answeredToday}</b></div>
-      </div>
-
-      <h3 className="dsec">Recent activity</h3>
-      {h.recent.length === 0 && <p className="muted">Your finished quizzes show up here.</p>}
-      <div className="recent4">
-        {h.recent.map((r) => (
-          <Link key={r.id} to={`/quiz/${r.id}`} className="dcard">
-            <small className="muted">{ago(r.at)}</small>
-            <b>{r.title}</b>
-            <span className="muted">{r.correct} of {r.total} correct{r.marks != null ? ` · ${r.marks} marks` : ''}</span>
-          </Link>
-        ))}
-      </div>
-    </>
+    </div>
   );
 }

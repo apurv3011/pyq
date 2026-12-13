@@ -4,14 +4,22 @@ import { api } from '../api';
 import type { Question } from '../types';
 import { OptionBody, Resolved, Stem } from '../lib/QView';
 import { Sources } from '../lib/Sources';
-import { ExamPicker, type ExamChoice } from '../lib/ExamPicker';
+import { ExamPicker, examFromParams, type ExamChoice } from '../lib/ExamPicker';
 import { useAsync } from '../lib/useAsync';
+import PracticeSetup from './PracticeSetup';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const PAGE = 50;
 const FILTERS = ['id', 'subject', 'topic', 'kind', 'status', 'year', 'board', 'exam', 'stage', 'seed', 'search'];
 
+/** /practice with no filters is the setup screen; with filters it is a session */
 export default function Practice() {
+  const [sp] = useSearchParams();
+  const any = FILTERS.some((k) => sp.get(k)) || sp.get('count');
+  return any ? <PracticeSession /> : <PracticeSetup />;
+}
+
+function PracticeSession() {
   const [sp, setSp] = useSearchParams();
   const filter = useMemo(() => {
     const f: Record<string, string> = {};
@@ -19,6 +27,8 @@ export default function Practice() {
     return f;
   }, [sp]);
   const key = JSON.stringify(filter);
+  // a set chosen on the setup screen: only the first `count` questions
+  const count = Math.max(0, parseInt(sp.get('count') ?? '') || 0);
   // answer-dependent filters change while you practise, so they are loaded in one go instead of paged
   const paged = !filter.status || filter.status === 'bookmarked';
 
@@ -34,15 +44,16 @@ export default function Practice() {
   const started = useRef(Date.now());
   // exam / stage can be changed right here; a single-question link (?id=) has nothing to filter
   const exams = useAsync(() => (filter.id ? Promise.resolve(null) : api.exams(filter.subject)), [filter.id, filter.subject]);
-  const examValue: ExamChoice = { exam: filter.exam ?? '', stage: (filter.stage as ExamChoice['stage']) ?? '' };
+  const examValue = examFromParams(sp);
   const setExam = (v: ExamChoice) => {
     const p = new URLSearchParams(sp);
     if (v.exam) p.set('exam', v.exam); else p.delete('exam');
     if (v.exam && v.stage) p.set('stage', v.stage); else p.delete('stage');
+    if (v.year) p.set('year', v.year); else p.delete('year');
     setSp(p, { replace: true });
   };
-  const examBar = !filter.id && (
-    <div className="filters practice-exam"><ExamPicker exams={exams.data} value={examValue} onChange={setExam} /></div>
+  const examBar = !filter.id && !count && (
+    <div className="filters practice-exam"><ExamPicker exams={exams.data} value={examValue} onChange={setExam} subject={filter.subject} /></div>
   );
 
   const load = useCallback(async (offset: number) => {
@@ -56,11 +67,12 @@ export default function Practice() {
     load(0).catch((e) => setErr(e.message)).finally(() => setLoading(false));
   }, [key, load]);
 
+  const cap = count ? Math.min(total, count) : total;
   useEffect(() => {
-    if (paged && items.length && idx >= items.length - 5 && items.length < total) load(items.length).catch(() => {});
-  }, [idx, items.length, total, paged, load]);
+    if (paged && items.length && idx >= items.length - 5 && items.length < cap) load(items.length).catch(() => {});
+  }, [idx, items.length, cap, paged, load]);
 
-  const q = items[idx];
+  const q = idx < cap ? items[idx] : undefined;
   useEffect(() => {
     started.current = Date.now();
     if (!q) return;
@@ -75,7 +87,8 @@ export default function Practice() {
     if (q.answer != null) api.attempt(q.id, i, Date.now() - started.current).catch(() => {});
   }, [q, shown]);
   const reveal = useCallback(() => { if (q) setShown((s) => ({ ...s, [q.id]: true })); }, [q]);
-  const go = useCallback((d: number) => setIdx((i) => Math.max(0, Math.min(items.length - 1, i + d))), [items.length]);
+  const last = Math.min(items.length, cap) - 1;
+  const go = useCallback((d: number) => setIdx((i) => Math.max(0, Math.min(last, i + d))), [last]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,19 +104,25 @@ export default function Practice() {
 
   if (err) return <p className="err">{err}</p>;
   if (loading) return <>{examBar}<p className="muted">Loading questions…</p></>;
-  if (!q) return <>{examBar}<p>No questions match these filters. <Link to="/subjects">Back to subjects</Link></p></>;
+  if (!q) return <>{examBar}<p>No questions match these filters. <Link to={count ? '/practice' : '/subjects'}>{count ? 'Change your choices' : 'Back to subjects'}</Link></p></>;
 
   const isShown = !!shown[q.id];
   const accepted = new Set([...(q.answer != null ? [q.answer] : []), ...q.accepted]);
   const isMarked = marked[q.id] ?? q.bookmarked;
+  // end of a set: score of what was answered
+  const setDone = !!count && idx === last && isShown && items.length >= cap;
+  const answeredIds = items.slice(0, cap).filter((x) => x.id in picked);
+  const right = answeredIds.filter((x) => x.answer === picked[x.id] || x.accepted.includes(picked[x.id])).length;
+  const again = () => { const p = new URLSearchParams(sp); p.set('seed', String(Date.now() % 100000)); setSp(p); };
   const toggleMark = () => { setMarked((m) => ({ ...m, [q.id]: !isMarked })); api.bookmark(q.id, !isMarked).catch(() => {}); };
 
   return (
     <>
       {examBar}
+      {count > 0 && <div className="q-progress" aria-hidden><i style={{ width: `${(100 * (idx + (isShown ? 1 : 0))) / Math.max(1, cap)}%` }} /></div>}
       <div className="p-top">
-        <Link to={filter.id ? '/profile' : filter.subject ? `/s/${filter.subject}` : filter.exam ? '/subjects' : '/'} className="back">← Back</Link>
-        <span className="muted">{idx + 1} / {total.toLocaleString()}{q.topic ? ` · ${q.topic}` : ''}</span>
+        <Link to={count ? '/practice' : filter.id ? '/profile' : filter.subject && !filter.subject.includes(',') ? `/s/${filter.subject}` : filter.exam ? '/subjects' : '/'} className="back">{count ? '← Change' : '← Back'}</Link>
+        <span className="muted">{idx + 1} / {cap.toLocaleString()}{q.topic ? ` · ${q.topic}` : ''}</span>
         <button className={'btn small' + (isMarked ? ' on' : '')} onClick={toggleMark}>{isMarked ? '★ Bookmarked' : '☆ Bookmark'}</button>
       </div>
       <div className="q-card">
@@ -138,8 +157,15 @@ export default function Practice() {
       </div>
       <div className="p-nav">
         <button className="btn" disabled={idx === 0} onClick={() => go(-1)}>← Previous</button>
-        <button className="btn primary" disabled={idx >= items.length - 1} onClick={() => go(1)}>Next →</button>
+        <button className="btn primary" disabled={idx >= last} onClick={() => go(1)}>Next →</button>
       </div>
+      {setDone && (
+        <div className="set-done">
+          <div><b>Set complete</b><span className="muted">{right} of {answeredIds.length} answered correctly{answeredIds.length < cap ? ` · ${cap - answeredIds.length} not answered` : ''}</span></div>
+          <button className="m-btn ghost" onClick={again}>New questions, same choices</button>
+          <Link className="m-btn" to="/practice">New practice</Link>
+        </div>
+      )}
       <p className="muted center">Keys: 1–4 answer · space show answer · ← → move</p>
     </>
   );

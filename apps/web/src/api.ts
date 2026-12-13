@@ -24,6 +24,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   subjects: () => req<Subject[]>('/subjects'),
   subject: (slug: string) => req<SubjectDetail>(`/subjects/${slug}/topics`),
+  examYears: (p: { exam?: string; stage?: string; subject?: string }) =>
+    req<{ year: number; count: number }[]>('/exams/years?' + new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])),
   exams: (subject?: string) => req<ExamInfo[]>('/exams' + (subject ? '?' + new URLSearchParams({ subject }) : '')),
   questions: (params: Record<string, string>) =>
     req<{ total: number; items: Question[] }>('/questions?' + new URLSearchParams(params)),
@@ -54,9 +56,10 @@ export const api = {
   preview: (p: Record<string, string>) => req<Preview>('/quizzes/preview?' + new URLSearchParams(p)),
   paperPreview: (p: Record<string, string>) => req<{ available: number }>('/papers/preview?' + new URLSearchParams(p)),
   createPaper: (b: PaperRequest) => req<Paper>('/papers', { method: 'POST', body: JSON.stringify(b) }),
-  createQuiz: (b: { subjects: string[]; topics: number[]; kind?: string; exam?: string; stage?: string; size: number; mode?: 'practice' | 'exam'; negative?: boolean; replace?: boolean }) =>
+  createQuiz: (b: { subjects: string[]; topics: number[]; kind?: string; exam?: string; stage?: string; year?: string; size: number; mode?: 'practice' | 'exam'; negative?: boolean; replace?: boolean }) =>
     req<{ id: number; total: number }>('/quizzes', { method: 'POST', body: JSON.stringify(b) }),
-  smartQuiz: (replace = false) => req<{ id: number; total: number }>('/quizzes/smart', { method: 'POST', body: JSON.stringify({ replace }) }),
+  smartQuiz: (replace = false, o: { size?: number; mode?: 'practice' | 'exam'; negative?: boolean } = {}) =>
+    req<{ id: number; total: number }>('/quizzes/smart', { method: 'POST', body: JSON.stringify({ replace, ...o }) }),
   quiz: (id: number) => req<QuizFull>(`/quizzes/${id}`),
   answerQuiz: (id: number, questionId: number, selected: number, timeMs: number) =>
     req<AnswerFeedback>(`/quizzes/${id}/answer`, { method: 'PUT', body: JSON.stringify({ questionId, selected, timeMs }) }),
