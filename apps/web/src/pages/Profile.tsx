@@ -240,9 +240,12 @@ export default function ProfilePage() {
               <li><span>Sign-in</span><b>{[user?.hasPassword && 'Password', user?.google && 'Google'].filter(Boolean).join(' + ')}</b></li>
             </ul>
             <button className="btn" onClick={logout}>Sign out</button>
-            <h3 className="sec">Appearance</h3>
-            <div className="seg" role="group" aria-label="Theme">
-              {(['dark', 'light'] as const).map((t) => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t === 'dark' ? 'Dark' : 'Light'}</button>)}
+            {/* on desktop the theme switch sits next to the logo in the sidebar */}
+            <div className="only-mobile">
+              <h3 className="sec">Appearance</h3>
+              <div className="seg" role="group" aria-label="Theme">
+                {(['dark', 'light'] as const).map((t) => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t === 'dark' ? 'Dark' : 'Light'}</button>)}
+              </div>
             </div>
           </>
         )}

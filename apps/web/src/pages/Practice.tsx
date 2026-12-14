@@ -54,7 +54,7 @@ function PracticeSession() {
     setSp(p, { replace: true });
   };
   const examBar = !filter.id && !count && (
-    <div className="filters practice-exam"><ExamPicker exams={exams.data} value={examValue} onChange={setExam} subject={filter.subject} /></div>
+    <div className="filters practice-exam"><ExamPicker exams={exams.data} value={examValue} onChange={setExam} subject={filter.subject} stages={false} /></div>
   );
 
   const load = useCallback(async (offset: number) => {

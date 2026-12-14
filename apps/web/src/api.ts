@@ -24,7 +24,10 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   subjects: () => req<Subject[]>('/subjects'),
-  subject: (slug: string) => req<SubjectDetail>(`/subjects/${slug}/topics`),
+  subject: (slug: string, p: { exam?: string; stage?: string; year?: string } = {}) => {
+    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]).toString();
+    return req<SubjectDetail>(`/subjects/${slug}/topics${qs ? '?' + qs : ''}`);
+  },
   examYears: (p: { exam?: string; stage?: string; subject?: string }) =>
     req<{ year: number; count: number }[]>('/exams/years?' + new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])),
   exams: (subject?: string) => req<ExamInfo[]>('/exams' + (subject ? '?' + new URLSearchParams({ subject }) : '')),

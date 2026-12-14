@@ -161,6 +161,9 @@ test('roles: admins appoint moderators, who can lock, pin and hide threads', asy
 test('posting too fast is slowed down', async () => {
   const carol = await user('Carol', 'carol@example.com');
   for (let i = 0; i < 3; i++) assert.equal((await call('/api/forum/threads', carol, { method: 'POST', body: { category: 'doubts', title: `Doubt number ${i}`, body: 'help me' } })).status, 201);
+  const few = (await call('/api/forum/threads?limit=2', carol)).body;
+  assert.equal(few.items.length, 2);
+  assert.ok(few.total >= 3);
   const r = await call('/api/forum/threads', carol, { method: 'POST', body: { category: 'doubts', title: 'Doubt number 4', body: 'help me' } });
   assert.equal(r.status, 429);
   assert.match(r.body.message, /3 threads/);

@@ -3,22 +3,26 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { Icon } from '../lib/Icons';
+import { Avatar } from '../lib/Forum';
 import { ago } from '../lib/time';
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default function Home() {
   const [rev, setRev] = useState(0);
   const [subject, setSubject] = useState('');
   const subjects = useAsync(() => api.subjects(), []);
   const d = useAsync(() => api.home(subject), [rev, subject]);
+  const forum = useAsync(() => api.forum.threads({ limit: '4' }), []);
   if (d.error) return <p className="err">Could not load: {d.error}</p>;
   if (!d.data) return <p className="muted">Loading…</p>;
   const h = d.data;
   const qs = subject ? `?subject=${subject}` : '';
   const max = Math.max(1, ...h.daily.map((x) => x.count));
   const week = h.daily.reduce((a, x) => a + x.count, 0);
+  const pct = h.stats.total ? (100 * h.stats.solved) / h.stats.total : 0;
 
   const discard = async () => {
     if (!h.active || !window.confirm('Discard this quiz? Answers you already gave stay in your history.')) return;
@@ -26,20 +30,18 @@ export default function Home() {
   };
 
   const tools = [
+    { to: '/forum', icon: 'forum', title: 'Forum', sub: 'Ask doubts, discuss answers' },
     { to: '/notebook', icon: 'notebook', title: 'Notebook', sub: h.notebook.count ? `${plural(h.notebook.count, 'question')} to fix` : 'Nothing to fix yet' },
     { to: '/heatmap', icon: 'heatmap', title: 'Memory Heatmap', sub: h.heatmap.weak ? `${plural(h.heatmap.weak, 'weak topic')} to revise` : 'No weak topics yet' },
-    { to: '/paper', icon: 'paper', title: 'Question Paper', sub: 'Printable PDF from any subjects and topics' },
+    { to: '/paper', icon: 'paper', title: 'Question Paper', sub: 'Printable PDF of any topics' },
   ] as const;
 
   return (
-    <div className="m-home">
-      <header className="m-head">
+    <div className="h-home">
+      <header className="h-head">
         <div>
+          <p className="h-date muted">{today()}</p>
           <h1>{greeting()}, {h.name.split(' ')[0]}</h1>
-          <p className="muted">
-            {h.streak > 0 ? `${h.streak}-day streak` : 'Start a streak today'}
-            {' · '}{h.stats.answeredToday} answered today
-          </p>
         </div>
         <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject filter">
           <option value="">All subjects</option>
@@ -59,32 +61,42 @@ export default function Home() {
         </div>
       )}
 
-      <section className="m-hero">
-        <div>
-          <h2>{h.take.available.toLocaleString()} questions ready</h2>
-          <p className="muted">Choose subjects, exams and years, or let Smart Quiz bring back what you missed.</p>
+      <section className="h-top">
+        <div className="h-hero">
+          <span className="h-eyebrow">{h.subject ? h.subject.name : 'Your progress'}</span>
+          <h2><b>{h.stats.solved.toLocaleString()}</b> of {h.stats.total.toLocaleString()} questions solved</h2>
+          <div className="h-progress" aria-hidden><i style={{ width: `${Math.max(pct, h.stats.solved ? 1 : 0)}%` }} /></div>
+          <p className="muted">
+            {h.stats.solved ? `${pct < 1 ? '<1' : Math.round(pct)}% done. ` : ''}Pick subjects, exams and years, or let Smart Quiz bring back what you missed.
+          </p>
+          <div className="h-act">
+            <Link className="m-btn" to={`/quiz/new${qs}`}>Take a quiz →</Link>
+            <Link className="m-btn ghost" to={`/practice${qs}`}>Practice</Link>
+            {h.smart.queued > 0
+              ? <Link className="m-btn ghost" to="/quiz/new?type=smart">Smart Quiz <small>{h.smart.queued}</small></Link>
+              : <span className="m-btn ghost off" title="Unlocks after your first mistake">Smart Quiz</span>}
+          </div>
         </div>
-        <div className="m-hero-act">
-          {h.smart.queued > 0
-            ? <Link className="m-btn ghost" to="/quiz/new?type=smart">Smart Quiz <small>{h.smart.queued}</small></Link>
-            : <span className="m-btn ghost off" title="Unlocks after your first mistake">Smart Quiz</span>}
-          <Link className="m-btn" to={`/quiz/new${qs}`}>Take a quiz →</Link>
+
+        <div className="h-today">
+          <span className="h-eyebrow">Today</span>
+          <div className="h-big"><b>{h.stats.answeredToday}</b><span className="muted">answered</span></div>
+          <dl>
+            <div><dt className="muted">Streak</dt><dd>{h.streak} {h.streak === 1 ? 'day' : 'days'}</dd></div>
+            <div><dt className="muted">Accuracy</dt><dd>{h.stats.accuracy == null ? '—' : `${h.stats.accuracy}%`}</dd></div>
+            <div><dt className="muted">This week</dt><dd>{week.toLocaleString()}</dd></div>
+          </dl>
+          {h.streak === 0 && <p className="h-nudge muted">Answer one question to start a streak.</p>}
         </div>
       </section>
 
-      <section className="m-stats">
-        <div><span className="muted">Solved</span><b>{h.stats.solved.toLocaleString()}</b><small className="muted">of {h.stats.total.toLocaleString()}</small></div>
-        <div><span className="muted">Accuracy</span><b>{h.stats.accuracy == null ? '—' : `${h.stats.accuracy}%`}</b><small className="muted">latest answers</small></div>
-        <div><span className="muted">This week</span><b>{week.toLocaleString()}</b><small className="muted">answered</small></div>
-        <div><span className="muted">Streak</span><b>{h.streak}</b><small className="muted">{h.streak === 1 ? 'day' : 'days'}</small></div>
-      </section>
-
-      <div className="m-grid">
+      <div className="h-grid">
         <section className="m-panel">
-          <h3>Last 7 days</h3>
-          <div className="m-bars">
+          <div className="h-panel-head"><h3>Last 7 days</h3><span className="muted">{plural(week, 'answer')}</span></div>
+          <div className="h-bars">
             {h.daily.map((x) => (
               <div key={x.date} className={x.today ? 'on' : ''} title={`${x.count} answered, ${x.correct} correct`}>
+                <small>{x.count || ''}</small>
                 <i style={{ height: `${x.count ? Math.max(6, (x.count / max) * 100) : 0}%` }} />
                 <span>{x.label.slice(0, 1)}</span>
               </div>
@@ -93,7 +105,7 @@ export default function Home() {
         </section>
 
         <section className="m-panel">
-          <h3>Focus next</h3>
+          <div className="h-panel-head"><h3>Focus next</h3><Link className="m-link" to="/heatmap">Heatmap</Link></div>
           {h.focus.length === 0
             ? <p className="muted m-empty">Answer 3 or more questions in a topic and your weakest ones show up here.</p>
             : h.focus.map((f) => (
@@ -105,8 +117,33 @@ export default function Home() {
             ))}
         </section>
 
+        <section className="m-panel h-community">
+          <div className="h-panel-head">
+            <h3>Community</h3>
+            <Link className="m-link" to="/forum">Open forum</Link>
+          </div>
+          {forum.error && <p className="muted m-empty">The forum could not be loaded.</p>}
+          {!forum.error && !forum.data && <p className="muted m-empty">Loading…</p>}
+          {forum.data && forum.data.items.length === 0 && (
+            <div className="h-empty-cta">
+              <p className="muted m-empty">No discussions yet. Ask a doubt or share how you prepare.</p>
+              <Link className="m-btn ghost" to="/forum">Start a thread</Link>
+            </div>
+          )}
+          {forum.data?.items.map((t) => (
+            <Link key={t.id} to={`/forum/t/${t.id}`} className="m-row h-thread">
+              <Avatar a={t.author} size={30} />
+              <span className="m-row-t">
+                <span className="h-thread-t">{t.title}</span>
+                <small className="muted">@{t.author.username} · {plural(t.postCount, 'post')} · {ago(t.lastPostAt)}</small>
+              </span>
+              {t.questionId && <span className="f-chip">Question</span>}
+            </Link>
+          ))}
+        </section>
+
         <section className="m-panel">
-          <h3>Recent</h3>
+          <div className="h-panel-head"><h3>Recent quizzes</h3></div>
           {h.recent.length === 0
             ? <p className="muted m-empty">Your finished quizzes show up here.</p>
             : h.recent.map((r) => (
@@ -117,18 +154,16 @@ export default function Home() {
               </Link>
             ))}
         </section>
-
-        <section className="m-panel">
-          <h3>Tools</h3>
-          {tools.map((t) => (
-            <Link key={t.to} to={t.to} className="m-row m-tool">
-              <span className="m-ico"><Icon name={t.icon} size={16} /></span>
-              <span className="m-row-t">{t.title}<small className="muted">{t.sub}</small></span>
-              <span className="muted">›</span>
-            </Link>
-          ))}
-        </section>
       </div>
+
+      <section className="h-tools">
+        {tools.map((t) => (
+          <Link key={t.to} to={t.to} className="h-tool">
+            <span className="m-ico"><Icon name={t.icon} size={18} /></span>
+            <span><b>{t.title}</b><small className="muted">{t.sub}</small></span>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }

@@ -33,6 +33,15 @@ test('topics, kinds and years for a subject', async () => {
   assert.ok(r.kinds.find(k => k.kind === 'match'));
   assert.equal((await fetch(base + '/api/subjects/nope/topics')).status, 404);
 });
+test('topics counted for a chosen year, and several topics at once', async () => {
+  assert.equal((await get('/api/subjects/polity/topics')).topics[0].count, 2);
+  assert.deepEqual((await get('/api/subjects/polity/topics?year=2010')).topics.map((t) => [t.name, t.count]), [['Preamble', 1]]);
+  assert.deepEqual((await get('/api/subjects/polity/topics?year=2018')).topics, []);
+  assert.equal((await fetch(base + '/api/subjects/polity/topics?exam=nope')).status, 400);
+  assert.equal((await get('/api/questions?topic=1,2')).total, 3);
+  assert.equal((await get('/api/questions?topic=1&year=2010')).total, 1);
+  assert.equal((await fetch(base + '/api/questions?topic=x')).status, 400);
+});
 test('question filters and structured payload', async () => {
   const r = await get('/api/questions?subject=polity&kind=match');
   assert.equal(r.total, 1);
