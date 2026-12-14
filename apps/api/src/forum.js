@@ -101,12 +101,13 @@ export function mountForum(app, db, { admins = [] } = {}) {
     if (search) { where.push('t.title LIKE ?'); p.push(`%${search.replace(/[%_]/g, '')}%`); }
     const order = { top: 't.score DESC, t.post_count DESC, t.id DESC', new: 't.id DESC' }[String(req.query.sort)] ?? 't.pinned DESC, t.last_post_at DESC, t.id DESC';
     const offset = Math.max(0, parseInt(req.query.offset) || 0);
+    const limit = Math.min(PAGE, Math.max(1, parseInt(req.query.limit) || PAGE));
     const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const [total, rows] = await Promise.all([
       q(`SELECT COUNT(*) n FROM forum_threads t ${W}`).get(...p),
       q(`SELECT t.*, ${AUTHOR},
           (SELECT substr(fp.body, 1, 220) FROM forum_posts fp WHERE fp.thread_id = t.id AND fp.deleted = 0 AND fp.hidden = 0 ORDER BY fp.id LIMIT 1) AS excerpt
-        FROM forum_threads t JOIN users u ON u.id = t.user_id ${W} ORDER BY ${order} LIMIT ${PAGE} OFFSET ${offset}`).all(...p),
+        FROM forum_threads t JOIN users u ON u.id = t.user_id ${W} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`).all(...p),
     ]);
     res.json({ total: total.n, items: rows.map(shapeThread) });
   });

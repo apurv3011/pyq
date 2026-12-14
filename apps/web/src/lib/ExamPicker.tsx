@@ -18,7 +18,9 @@ export function useExamYears(exam: string, stage: string, subject?: string) {
 }
 
 /** "Exam", "Stage" and "Year" selects, for use inside a .filters row. Counts are distinct questions. */
-export function ExamPicker({ exams, value, onChange, subject }: { exams?: ExamInfo[] | null; value: ExamChoice; onChange: (v: ExamChoice) => void; subject?: string }) {
+export function ExamPicker({ exams, value, onChange, subject, stages = true }: {
+  exams?: ExamInfo[] | null; value: ExamChoice; onChange: (v: ExamChoice) => void; subject?: string; stages?: boolean;
+}) {
   const e = exams?.find((x) => x.slug === value.exam);
   const years = useExamYears(value.exam, value.stage, subject);
   // a year picked before is kept while the list still has it (e.g. after a stage change)
@@ -31,13 +33,13 @@ export function ExamPicker({ exams, value, onChange, subject }: { exams?: ExamIn
           {exams?.map((x) => <option key={x.slug} value={x.slug}>{x.name} ({x.count.toLocaleString()})</option>)}
         </select>
       </label>
-      <label>Stage
+      {stages && <label>Stage
         <select value={value.stage} disabled={!e || (!e.pre && !e.mains)} onChange={(ev) => onChange({ ...value, stage: ev.target.value as ExamChoice['stage'] })}>
           <option value="">All stages</option>
           {e && e.pre > 0 && <option value="pre">Prelims ({e.pre.toLocaleString()})</option>}
           {e && e.mains > 0 && <option value="mains">Mains ({e.mains.toLocaleString()})</option>}
         </select>
-      </label>
+      </label>}
       <label>Year
         <select value={value.year} onChange={(ev) => onChange({ ...value, year: ev.target.value })}>
           <option value="">All years</option>

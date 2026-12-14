@@ -194,6 +194,38 @@ body {
   border-color: var(--line-strong);
 }
 
+/* icon-only switch: next to the logo in the sidebar, and in the mobile top bar */
+.theme-btn.icon {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border-radius: 10px;
+  flex: none;
+}
+
+.side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 18px;
+}
+
+.side-top .brand {
+  padding: 0 0 0 10px;
+  min-width: 0;
+}
+
+.side-top .theme-btn.icon {
+  width: 32px;
+  height: 32px;
+}
+
+.only-mobile {
+  display: none;
+}
+
 .content {
   flex: 1;
   min-width: 0;
@@ -241,6 +273,10 @@ body {
 
   .mbar .brand {
     padding: 0;
+  }
+
+  .only-mobile {
+    display: block;
   }
 
   .mbar .brand-mark {

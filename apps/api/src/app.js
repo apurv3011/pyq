@@ -66,10 +66,14 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
     const uid = req.uid;
     const s = await q('SELECT id, slug, name FROM subjects WHERE slug = ?').get(req.params.slug);
     if (!s) return res.status(404).json({ error: 'subject not found' });
+    // with exam / stage / year, a topic counts only the questions from those papers (Practice: "UPSC Polity, Preamble, 2019")
+    const { exam, stage, year } = req.query;
+    const sf = sourceFilter({ exam, stage, year }, exam ? await examIndex(db) : null);
+    if (sf?.error) return res.status(400).json({ error: sf.error });
     const topics = await q(`SELECT t.id, t.group_name AS "group", t.name, COUNT(q.id) AS count
-                      FROM topics t LEFT JOIN questions q ON q.topic_id = t.id
+                      FROM topics t LEFT JOIN questions q ON q.topic_id = t.id${sf ? ` AND ${sf.sql}` : ''}
                       WHERE t.subject_id = ? GROUP BY t.id HAVING COUNT(q.id) > 0
-                      ORDER BY t.group_name, t.id`).all(s.id);
+                      ORDER BY t.group_name, t.id`).all(...(sf ? sf.p : []), s.id);
     const kinds = await q(`SELECT kind, COUNT(*) AS count FROM questions WHERE subject_id = ? GROUP BY kind`).all(s.id);
     const years = await q(`SELECT MIN(qs.year) AS min, MAX(qs.year) AS max FROM question_sources qs
                      JOIN questions q ON q.id = qs.question_id WHERE q.subject_id = ?`).get(s.id);
@@ -97,7 +101,11 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
       const ss = String(subject).split(',').map((x) => x.trim()).filter(Boolean);
       where.push(`s.slug IN (${ss.map(() => '?').join(',')})`); p.push(...ss);
     }
-    if (topic) { where.push('q.topic_id = ?'); p.push(Number(topic)); }
+    if (topic) {   // one topic id or a comma list
+      const ts = String(topic).split(',').map(Number).filter(Number.isInteger);
+      if (!ts.length) return res.status(400).json({ error: 'bad topic' });
+      where.push(`q.topic_id IN (${ts.map(() => '?').join(',')})`); p.push(...ts);
+    }
     if (kind) {
       if (!KINDS.includes(String(kind))) return res.status(400).json({ error: 'bad kind' });
       where.push('q.kind = ?'); p.push(String(kind));

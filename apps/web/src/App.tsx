@@ -39,7 +39,8 @@ const TABS: [string, string, string][] = [
 function ThemeButton({ compact = false }: { compact?: boolean }) {
   const [t, set] = useTheme();
   return (
-    <button className="theme-btn" onClick={() => set(t === 'dark' ? 'light' : 'dark')} aria-label="Switch theme" title="Switch theme">
+    <button className={'theme-btn' + (compact ? ' icon' : '')} onClick={() => set(t === 'dark' ? 'light' : 'dark')}
+      aria-label={t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={t === 'dark' ? 'Light theme' : 'Dark theme'}>
       <Icon name={t === 'dark' ? 'sun' : 'moon'} size={18} />{!compact && (t === 'dark' ? 'Light theme' : 'Dark theme')}
     </button>
   );
@@ -65,7 +66,7 @@ function Sidebar() {
   const left = me.data?.targetDate ? daysUntil(me.data.targetDate) : null;
   return (
     <aside className="side">
-      <Brand />
+      <div className="side-top"><Brand /><ThemeButton compact /></div>
       {SIDE.map(([to, label, icon]) => <SideItem key={to} to={to} label={label} icon={icon} />)}
       {/* <div className="side-foot">
         <div className="countdown">
