@@ -115,7 +115,10 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
     const limit = clamp(parseInt(req.query.limit), 1, 100, 20);
     const offset = clamp(parseInt(req.query.offset), 0, 1e9, 0);
     const seed = parseInt(req.query.seed);
-    const order = Number.isFinite(seed) ? `ORDER BY ((q.id * 7919 + ${Math.abs(seed) % 100000} * 104729) % 100003)` : 'ORDER BY q.id';
+    // same order as (id * 7919 + seed * 104729) % 100003, but every product stays inside a 32-bit int: Postgres int4 overflows otherwise
+    const order = Number.isFinite(seed)
+      ? `ORDER BY (((q.id % 100003) * 7919 + ${((Math.abs(seed) % 100000) * 104729) % 100003}) % 100003)`
+      : 'ORDER BY q.id';
     const total = (await db.prepare(`SELECT COUNT(*) AS n FROM questions q JOIN subjects s ON s.id = q.subject_id ${W}`).get(...p)).n;
     const rows = await db.prepare(`${base(uid)} ${W} ${order} LIMIT ? OFFSET ?`).all(...p, limit, offset);
     const src = await sourcesFor(rows.map(r => r.id));
