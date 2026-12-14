@@ -1,47 +1,47 @@
-/* QuestionHour design tokens (dark default, light switch) + app shell */
+/* QuestionHour design tokens: mint and navy theme (#CFEAE0, #5B91A3, #2F4A63, #131B2B) (dark default, light switch) + app shell */
 :root {
   --radius: 18px;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --serif: Georgia, 'Source Serif 4', serif;
   --side-w: 240px;
 
-  --bg: #eceefa;
+  --bg: #eaf5f0;
   --surface: #ffffff;
-  --surface-soft: #f3f4fb;
-  --surface-soft-strong: #e6e8f5;
-  --line: #e3e5f2;
-  --line-strong: #d3d6e8;
-  --ink: #1b1e30;
-  --ink-soft: #6c7090;
-  --accent: #5b4fe0;
-  --accent-tint: #ecebff;
+  --surface-soft: #f2f8f6;
+  --surface-soft-strong: #cfeae0;
+  --line: #d6e6e2;
+  --line-strong: #a8c3cc;
+  --ink: #131b2b;
+  --ink-soft: #506275;
+  --accent: #2f4a63;
+  --accent-tint: #cfeae0;
   --on-accent: #ffffff;
-  --good: #2f9e63;
-  --good-tint: #e3f5ec;
-  --bad: #d9534f;
-  --bad-tint: #fbeaea;
-  --avg: #c98a16;
-  --learn: #6b7aa3;
+  --good: #16a34a;
+  --good-tint: #dcfce7;
+  --bad: #dc2626;
+  --bad-tint: #fee2e2;
+  --avg: #d97706;
+  --learn: #5b91a3;
 }
 
 html[data-theme=dark] {
-  --bg: #0e0f12;
-  --surface: #17181d;
-  --surface-soft: #1f2026;
-  --surface-soft-strong: #2a2b33;
-  --line: #25262d;
-  --line-strong: #33343d;
-  --ink: #f2f1ee;
-  --ink-soft: #9a9aa3;
-  --accent: #f2c14e;
-  --accent-tint: #2a2417;
-  --on-accent: #1a1405;
-  --good: #4f9a6b;
-  --good-tint: #1b2a21;
-  --bad: #c95c52;
-  --bad-tint: #2a1b1b;
-  --avg: #d9a84a;
-  --learn: #5b6b8a;
+  --bg: #131b2b;
+  --surface: #1a2538;
+  --surface-soft: #213049;
+  --surface-soft-strong: #2a3b57;
+  --line: #243349;
+  --line-strong: #2f4a63;
+  --ink: #e8f3ef;
+  --ink-soft: #9fb7c3;
+  --accent: #cfeae0;
+  --accent-tint: #223a4d;
+  --on-accent: #131b2b;
+  --good: #4ade80;
+  --good-tint: #14281d;
+  --bad: #f87171;
+  --bad-tint: #2a1717;
+  --avg: #fbbf24;
+  --learn: #5b91a3;
 
 
 }
@@ -50,7 +50,7 @@ html:not([data-theme=dark]) .pcard,
 html:not([data-theme=dark]) .hub-card,
 html:not([data-theme=dark]) .q-card,
 html:not([data-theme=dark]) .dcard {
-  box-shadow: 0 8px 28px rgba(91, 79, 224, .08);
+  box-shadow: 0 8px 28px rgba(19, 27, 43, .07);
 }
 
 body {

@@ -418,3 +418,28 @@
   .h-act .m-btn { flex: 1; justify-content: center; }
   .h-big b { font-size: 38px; }
 }
+
+/* ---------- home: banner, search, exam chips ---------- */
+.h-banner { background: #2f4a63; color: #ffffff; border-radius: var(--radius); padding: 22px 22px 0; display: flex; flex-direction: column; }
+.h-banner-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.h-banner h1 { margin: 2px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -.02em; color: inherit; }
+.h-banner .h-date, .h-banner-sub { margin: 0; font-size: 13px; opacity: .85; }
+.h-banner-sub { margin-top: 4px; }
+.h-banner select { min-width: 170px; background: rgba(255, 255, 255, .14); color: inherit; border-color: rgba(255, 255, 255, .3); }
+.h-banner select option { color: var(--ink); background: var(--surface); }
+.h-search { display: flex; align-items: center; gap: 10px; margin: 18px 0 -22px; padding: 6px 6px 6px 14px; background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 20px rgba(19, 27, 43, .12); }
+.h-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: 15px; padding: 8px 0; outline: none; box-shadow: none; }
+.h-search .m-btn { padding: 8px 14px; }
+.h-search:focus-within { border-color: var(--accent); }
+.h-chips { display: flex; gap: 8px; overflow-x: auto; padding: 26px 2px 2px; scrollbar-width: none; }
+.h-chips::-webkit-scrollbar { display: none; }
+.h-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 550; text-decoration: none; }
+.h-chip small { color: var(--ink-soft); font-weight: 450; }
+.h-chip:first-child { background: var(--accent-tint); border-color: transparent; color: var(--ink); }
+.h-chip:hover { border-color: var(--accent); }
+html[data-theme=dark] .h-banner { background: #5b91a3; color: #ffffff; }
+@media (max-width: 700px) {
+  .h-banner { padding: 18px 16px 0; border-radius: 16px; }
+  .h-banner h1 { font-size: 22px; }
+  .h-banner select { width: 100%; min-width: 0; }
+}

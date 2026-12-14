@@ -1,4 +1,5 @@
 const P: Record<string, string> = {
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   overview: 'M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-4H4zM14 7h6V4h-6z',
   quiz: 'M12 3.5 20.5 12 12 20.5 3.5 12z',
   practice: 'M5 4h14v16H5zM9 9l2 2 4-4M9 15h6',
