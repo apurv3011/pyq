@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { createMailer, codeEmailHtml } from './mailer.js';
+import { roleOf, adminList } from './forum.js';
 
 const scrypt = promisify(crypto.scrypt);
 export const COOKIE = 'ps_session';
@@ -105,6 +106,7 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
   const throttle = createThrottle();
   const exposeCodes = config.exposeDevCodes ?? (process.env.NODE_ENV !== 'production' && !mailer.configured);
   const nowSql = () => new Date().toISOString();
+  const admins = adminList(config.forumAdmins);
 
   // ---- session lookup for every /api request
   app.use('/api', async (req, res, next) => {
@@ -122,6 +124,7 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
   const shape = (u) => ({
     id: u.id, name: u.name, username: u.username, email: u.email, mobile: u.mobile,
     emailVerified: !!u.email_verified, mobileVerified: !!u.mobile_verified, hasPassword: !!u.password_hash, google: !!u.google_id,
+    avatarUrl: u.avatar_url ?? '', role: roleOf(u, admins),
   });
   async function login(req, res, uid, persistent) {
     const token = crypto.randomBytes(32).toString('base64url');

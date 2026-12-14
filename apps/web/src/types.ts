@@ -76,6 +76,7 @@ export interface Preview { available: number; unattempted: number; toFix: number
 export interface AuthUser {
   id: number; name: string; username: string; email: string | null; mobile: string | null;
   emailVerified: boolean; mobileVerified: boolean; hasPassword: boolean; google: boolean;
+  avatarUrl: string; role: Role;
 }
 
 export interface PaperQuestion {
@@ -88,4 +89,30 @@ export interface Paper {
 }
 export interface PaperRequest {
   subjects: string[]; topics: number[]; kind?: string; size: number; pick: 'random' | 'unattempted' | 'mistakes';
+}
+
+// ---------------------------------------------------------------- forum
+export type Role = 'user' | 'moderator' | 'admin';
+export interface ForumAuthor { id: number; username: string; name: string; avatarUrl: string; role: Role }
+export interface ForumCategory { slug: string; name: string; count: number }
+export interface ForumThread {
+  id: number; category: string; title: string; questionId: number | null;
+  pinned: boolean; locked: boolean; hidden: boolean; postCount: number; score: number;
+  lastPostAt: string; createdAt: string; author: ForumAuthor; excerpt?: string;
+}
+export interface ForumPost {
+  id: number; threadId: number; kind: 'post' | 'dispute'; score: number; voted: boolean;
+  hidden: boolean; deleted: boolean; resolved: boolean; body: string; mine: boolean;
+  author: ForumAuthor | null; createdAt: string; editedAt: string | null;
+}
+export interface ForumThreadFull {
+  thread: ForumThread; posts: ForumPost[];
+  question: { id: number; stem: string; attempted: boolean } | null;
+  viewer: { role: Role };
+}
+export interface ForumModQueue {
+  reports: { postId: number; threadId: number; threadTitle: string; body: string; hidden: boolean; author: ForumAuthor; reports: number; reasons: string[]; createdAt: string }[];
+  disputes: { postId: number; threadId: number; questionId: number; title: string; body: string; author: ForumAuthor; createdAt: string }[];
+  moderators: ForumAuthor[];
+  viewer: { role: Role };
 }

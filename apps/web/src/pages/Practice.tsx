@@ -6,6 +6,7 @@ import { OptionBody, Resolved, Stem } from '../lib/QView';
 import { Sources } from '../lib/Sources';
 import { ExamPicker, examFromParams, type ExamChoice } from '../lib/ExamPicker';
 import { useAsync } from '../lib/useAsync';
+import { QuestionDiscussion } from '../lib/Forum';
 import PracticeSetup from './PracticeSetup';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -159,6 +160,7 @@ function PracticeSession() {
             {q.explanation && <p className="expl">{q.explanation}</p>}
             {q.notes.length > 0 && <ul className="muted">{q.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
             {q.quality === 'needs_review' && <p className="q-bad">⚠ Different source papers disagree on the answer to this question.</p>}
+            <QuestionDiscussion key={q.id} qid={q.id} />
           </div>
         )}
         <Sources sources={q.sources} />

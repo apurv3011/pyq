@@ -8,6 +8,7 @@ const P: Record<string, string> = {
   paper: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   subjects: 'M4 6h16M4 12h16M4 18h10',
   bookmarks: 'M7 4h10v16l-5-4-5 4z',
+  forum: 'M4 5h12v9H8l-4 3zM20 9v10l-3-2.5h-7',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',

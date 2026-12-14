@@ -7,6 +7,7 @@ import { mountAuth } from './auth.js';
 import { mountProfile } from './profile.js';
 import { mountQuiz } from './quiz.js';
 import { mountPaper } from './paper.js';
+import { mountForum, adminList } from './forum.js';
 import { examIndex, examCounts, examYears, sourceFilter } from './exams.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
@@ -197,6 +198,7 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
   mountProfile(app, db);
   mountQuiz(app, db);
   mountPaper(app, db);
+  mountForum(app, db, { admins: adminList(config.forumAdmins) });
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown endpoint' }));
 

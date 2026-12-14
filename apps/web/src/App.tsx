@@ -11,6 +11,9 @@ import PaperPage from './pages/Paper';
 import QuizPage from './pages/Quiz';
 import Notebook from './pages/Notebook';
 import Heatmap from './pages/Heatmap';
+import Forum from './pages/Forum';
+import ForumThread from './pages/ForumThread';
+import ForumMod from './pages/ForumMod';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
 import Forgot from './pages/auth/Forgot';
@@ -27,10 +30,10 @@ import { useTheme } from './lib/theme';
 
 const SIDE: [string, string, string][] = [
   ['/', 'Overview', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
-  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
+  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
-  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/profile', 'Profile', 'profile'],
+  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/profile', 'Profile', 'profile'],
 ];
 
 function ThemeButton({ compact = false }: { compact?: boolean }) {
@@ -138,6 +141,9 @@ function Gate() {
           <Route path="/quiz/:id" element={<QuizPage />} />
           <Route path="/notebook" element={<Notebook />} />
           <Route path="/heatmap" element={<Heatmap />} />
+          <Route path="/forum" element={<Forum />} />
+          <Route path="/forum/t/:id" element={<ForumThread />} />
+          <Route path="/forum/mod" element={<ForumMod />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />

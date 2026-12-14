@@ -16,7 +16,7 @@ import path from 'node:path';
 import { attachDatabasePool } from '@vercel/functions';
 
 const NOW = "to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS')";   // timestamps are stored as UTC text in both databases
-const HAS_ID = new Set(['users', 'quiz_sessions', 'attempts', 'skips', 'questions', 'topics', 'subjects', 'verification_codes']);
+const HAS_ID = new Set(['users', 'quiz_sessions', 'attempts', 'skips', 'questions', 'topics', 'subjects', 'verification_codes', 'forum_threads', 'forum_posts', 'forum_reports']);
 
 /** scalar MAX(a, b) is SQLite-only; Postgres calls it GREATEST */
 function rewriteScalarMax(s) {
