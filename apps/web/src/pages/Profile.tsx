@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { ago } from '../lib/time';
 import { avatarSrc, isAvatarCode } from '../lib/avatar';
 import { AvatarMaker } from '../lib/AvatarMaker';
+import { Badge, badgeLook, levelLook, LEVEL_NAMES } from '../lib/Badge';
 import type { Activity, Profile, RecentItem, SkillRow, Summary } from '../types';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
@@ -221,7 +222,6 @@ export default function ProfilePage() {
   const p = prof.data, s = sum.data, a = act.data;
   if (!p) return <p className="muted">Loading…</p>;
   const next = s?.level.next;
-  const nextLocked = s?.badges.find((b) => !b.earned);
   const earned = s?.badges.filter((b) => b.earned) ?? [];
   const row = (icon: string, text: string, href?: string) =>
     <li><span className="ico">{icon}</span>{href ? <a href={href} target="_blank" rel="noreferrer">{text}</a> : text}</li>;
@@ -315,12 +315,35 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="pcard badges">
-            <small className="muted">Badges</small>
-            <div className="big">{earned.length}</div>
-            <div className="chip-row">{earned.map((b) => <span key={b.id} className="pill gold" title={b.description}>{b.name}</span>)}</div>
-            {nextLocked && <div className="locked"><small className="muted">Next badge</small><div>{nextLocked.name}</div><small className="muted">{nextLocked.description}</small></div>}
+            {s ? (
+              <>
+                <Badge look={levelLook(s.level.name)} size={104} title={`Level: ${s.level.name}`} />
+                <div className="lvl-name">{s.level.name}</div>
+                <small className="muted">Level {Math.max(1, LEVEL_NAMES.indexOf(s.level.name) + 1)} of {LEVEL_NAMES.length}</small>
+                {next
+                  ? <small className="muted">{(next.at - s.solved).toLocaleString()} more solved to {next.name}</small>
+                  : <small className="muted">Top level reached</small>}
+              </>
+            ) : <p className="muted">Loading…</p>}
           </div>
         </div>
+        {s && earned.length > 0 && (
+          <div className="pcard">
+            <div className="heat-head">
+              <span><b>Badges</b></span>
+              <span className="muted"><b>{earned.length}</b> earned</span>
+            </div>
+            <div className="badge-grid">
+              {earned.map((b) => (
+                <div key={b.id} className="badge-item" title={b.description}>
+                  <Badge look={badgeLook(b.id, b.name)} size={82} title={b.name} />
+                  <b>{b.name}</b>
+                  <small className="muted">{b.description}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="pcard">
           <div className="heat-head">
             <span><b>{a?.total ?? 0}</b> answers in the past year</span>
