@@ -1,0 +1,65 @@
+/* Resources page: subject tiles and a subject's reading list. Uses theme tokens; --rh is the tile hue. */
+.rs-title { margin: 0 0 4px; font-family: var(--serif); font-size: 28px; }
+.rs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.rs-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, hsl(var(--rh) 70% 50% / .14), transparent 65%), var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.rs-tile:hover { transform: translateY(-2px); border-color: hsl(var(--rh) 50% 50% / .7); }
+.rs-tile small { font-size: 12.5px; line-height: 1.45; }
+.rs-emoji {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 24px;
+  background: hsl(var(--rh) 70% 50% / .18);
+  flex: none;
+}
+.rs-name { font-size: 16px; font-weight: 650; margin-top: 4px; }
+.rs-meta { margin-top: auto; padding-top: 6px; font-size: 12px; font-weight: 600; color: hsl(var(--rh) 45% 42%); }
+[data-theme='dark'] .rs-meta { color: hsl(var(--rh) 60% 72%); }
+
+.rs-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0 18px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, hsl(var(--rh) 70% 50% / .16), transparent 70%), var(--surface);
+}
+.rs-head h1 { margin: 0; font-family: var(--serif); font-size: 26px; }
+.rs-head p { margin: 4px 0 0; }
+.rs-head > div { flex: 1; min-width: 0; }
+.rs-head .rs-emoji { width: 56px; height: 56px; font-size: 30px; }
+.rs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.rs-list, .rs-tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.rs-list li { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; }
+.rs-list a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.rs-list a:hover { color: var(--accent); text-decoration: underline; }
+.rs-list small { font-size: 12.5px; }
+.rs-tips li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.rs-tips li::before { content: ''; position: absolute; left: 4px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+@media (max-width: 680px) {
+  .rs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rs-tile { padding: 14px; }
+  .rs-tile small { display: none; }
+  .rs-head { flex-wrap: wrap; }
+}

@@ -5,14 +5,44 @@ import { useAsync } from '../lib/useAsync';
 import { useTheme } from '../lib/theme';
 import { useAuth } from '../lib/auth';
 import { ago } from '../lib/time';
+import { avatarSrc, isAvatarCode } from '../lib/avatar';
+import { AvatarMaker } from '../lib/AvatarMaker';
 import type { Activity, Profile, RecentItem, SkillRow, Summary } from '../types';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 
-function Avatar({ p }: { p: Profile }) {
-  return p.avatarUrl
-    ? <img className="avatar" src={p.avatarUrl} alt="" referrerPolicy="no-referrer" />
+function Avatar({ p }: { p: Pick<Profile, 'avatarUrl' | 'name'> }) {
+  const [broken, setBroken] = useState('');
+  return p.avatarUrl && broken !== p.avatarUrl
+    ? <img className="avatar" src={avatarSrc(p.avatarUrl)} alt="" referrerPolicy="no-referrer" onError={() => setBroken(p.avatarUrl)} />
     : <div className="avatar ph">{initials(p.name)}</div>;
+}
+
+/** profile picture in the edit form: build an avatar, or paste an image URL */
+function AvatarField({ name, value, onChange }: { name: string; value: string; onChange: (v: string) => void }) {
+  const [making, setMaking] = useState(false);
+  const code = isAvatarCode(value);
+  return (
+    <div className="av-field">
+      <span className="av-label">Profile picture</span>
+      {making
+        ? <AvatarMaker initial={value} onSave={(c) => { onChange(c); setMaking(false); }} onCancel={() => setMaking(false)} />
+        : (
+          <div className="av-row">
+            <Avatar p={{ avatarUrl: value, name }} />
+            <div className="av-btns">
+              <button type="button" className="btn primary" onClick={() => setMaking(true)}>{code ? 'Edit avatar' : 'Create avatar'}</button>
+              {value && <button type="button" className="btn" onClick={() => onChange('')}>Remove</button>}
+            </div>
+          </div>
+        )}
+      {!making && (
+        <label>Or use an image URL
+          <input value={code ? '' : value} onChange={(e) => onChange(e.target.value)} placeholder={code ? 'Using your avatar — paste a URL to replace it' : 'https://…'} />
+        </label>
+      )}
+    </div>
+  );
 }
 
 /** username input that says, as you type, whether the name is free */
@@ -49,6 +79,7 @@ function EditForm({ p, onDone }: { p: Profile; onDone: (p?: Profile) => void }) 
   );
   return (
     <form className="edit" onSubmit={save}>
+      <AvatarField name={f.name} value={f.avatarUrl} onChange={(avatarUrl) => setF({ ...f, avatarUrl })} />
       {field('Name', 'name')}
       <UsernameField value={f.username} original={p.username} onChange={(username) => setF({ ...f, username })} />
       <label>Bio<textarea value={f.bio} onChange={set('bio')} maxLength={280} rows={3} /></label>
@@ -56,7 +87,7 @@ function EditForm({ p, onDone }: { p: Profile; onDone: (p?: Profile) => void }) 
       <label>Exam date<input type="date" value={f.targetDate} onChange={set('targetDate')} /></label>
       {field('Organization', 'organization')}{field('Location', 'location')}
       {field('GitHub', 'github', 'username')}{field('LinkedIn', 'linkedin', 'profile id')}
-      {field('Avatar URL', 'avatarUrl', 'https://…')}{field('Tags', 'tags', 'comma separated, max 10')}
+      {field('Tags', 'tags', 'comma separated, max 10')}
       {err && <p className="err">{err}</p>}
       <div className="row"><button className="btn primary" type="submit">Save</button><button className="btn" type="button" onClick={() => onDone()}>Cancel</button></div>
     </form>

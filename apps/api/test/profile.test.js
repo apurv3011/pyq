@@ -38,6 +38,9 @@ test('profile defaults, update, and validation', async () => {
   assert.equal((await put('/api/profile', { name: 'A', username: 'abc', targetDate: 'soon' })).status, 400);
   assert.equal((await put('/api/profile', { name: '', username: 'x' })).status, 400);
   assert.equal((await put('/api/profile', { name: 'A', username: 'abc', avatarUrl: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await put('/api/profile', { name: 'A', username: 'abc', avatarUrl: 'avatar:b2s1h3c0e1m2a0t4' })).status, 200);
+  assert.equal((await get('/api/profile')).avatarUrl, 'avatar:b2s1h3c0e1m2a0t4');
+  assert.equal((await put('/api/profile', { name: 'A', username: 'abc', avatarUrl: 'avatar:<svg onload=x>' })).status, 400);
 });
 test('summary: solved, attempting, skills, badges, level', async () => {
   const s = await get('/api/profile/summary');

@@ -39,6 +39,7 @@ export default function Home() {
     { to: '/notebook', icon: 'notebook', title: 'Notebook', sub: h.notebook.count ? `${plural(h.notebook.count, 'question')} to fix` : 'Nothing to fix yet' },
     { to: '/heatmap', icon: 'heatmap', title: 'Memory Heatmap', sub: h.heatmap.weak ? `${plural(h.heatmap.weak, 'weak topic')} to revise` : 'No weak topics yet' },
     { to: '/paper', icon: 'paper', title: 'Question Paper', sub: 'Printable PDF of any topics' },
+    { to: '/resources', icon: 'resources', title: 'Resources', sub: 'Books and sources by subject' },
   ] as const;
 
   return (

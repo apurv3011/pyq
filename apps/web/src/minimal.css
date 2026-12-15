@@ -397,7 +397,7 @@
 .h-thread .f-chip { font-size: 11px; flex: none; }
 .h-empty-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 
-.h-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.h-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .h-tool { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; min-width: 0; }
 .h-tool:hover { border-color: var(--line-strong); }
 .h-tool:hover b { color: var(--accent); }
