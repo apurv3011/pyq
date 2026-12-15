@@ -1,3 +1,4 @@
+import { RESERVED } from './profile.js';
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { createMailer, codeEmailHtml } from './mailer.js';
@@ -137,7 +138,7 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
   async function uniqueUsername(seed) {
     const base = (String(seed).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'learner').padEnd(3, '0');
     let name = base;
-    while (await q('SELECT 1 FROM users WHERE lower(username) = ?').get(name)) name = `${base.slice(0, 14)}${crypto.randomInt(100, 9999)}`;
+    while (RESERVED.has(name) || await q('SELECT 1 FROM users WHERE lower(username) = ?').get(name)) name = `${base.slice(0, 14)}${crypto.randomInt(100, 9999)}`;
     return name;
   }
   /** the very first account adopts the progress already stored under the original local user */

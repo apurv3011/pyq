@@ -14,6 +14,7 @@ import Heatmap from './pages/Heatmap';
 import Forum from './pages/Forum';
 import ForumThread from './pages/ForumThread';
 import ForumMod from './pages/ForumMod';
+import Person from './pages/Person';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
 import Forgot from './pages/auth/Forgot';
@@ -145,6 +146,7 @@ function Gate() {
           <Route path="/forum" element={<Forum />} />
           <Route path="/forum/t/:id" element={<ForumThread />} />
           <Route path="/forum/mod" element={<ForumMod />} />
+          <Route path="/u/:username" element={<Person />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />

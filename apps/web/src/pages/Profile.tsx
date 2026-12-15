@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
@@ -13,6 +13,24 @@ function Avatar({ p }: { p: Profile }) {
   return p.avatarUrl
     ? <img className="avatar" src={p.avatarUrl} alt="" referrerPolicy="no-referrer" />
     : <div className="avatar ph">{initials(p.name)}</div>;
+}
+
+/** username input that says, as you type, whether the name is free */
+function UsernameField({ value, original, onChange }: { value: string; original: string; onChange: (v: string) => void }) {
+  const [state, setState] = useState<{ ok: boolean; msg: string } | null>(null);
+  useEffect(() => {
+    const u = value.trim().replace(/^@/, '');
+    if (!u || u.toLowerCase() === original.toLowerCase()) { setState(null); return; }
+    let live = true;
+    const t = setTimeout(() => api.usernameCheck(u).then((r) => live && setState({ ok: r.available, msg: r.message }), () => live && setState(null)), 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [value, original]);
+  return (
+    <label>Username
+      <span className="uname"><span className="muted">@</span><input value={value} onChange={(e) => onChange(e.target.value.replace(/^@/, ''))} placeholder="letters, digits, _" maxLength={30} autoComplete="off" /></span>
+      <small className={state ? (state.ok ? 'good' : 'bad') : 'muted'}>{state ? state.msg : 'Your unique name in the forum. Others can @mention you with it.'}</small>
+    </label>
+  );
 }
 
 function EditForm({ p, onDone }: { p: Profile; onDone: (p?: Profile) => void }) {
@@ -31,7 +49,8 @@ function EditForm({ p, onDone }: { p: Profile; onDone: (p?: Profile) => void }) 
   );
   return (
     <form className="edit" onSubmit={save}>
-      {field('Name', 'name')}{field('Username', 'username', 'letters, digits, _')}
+      {field('Name', 'name')}
+      <UsernameField value={f.username} original={p.username} onChange={(username) => setF({ ...f, username })} />
       <label>Bio<textarea value={f.bio} onChange={set('bio')} maxLength={280} rows={3} /></label>
       {field('Target exam', 'targetExam', 'e.g. UPSC CSE Prelims 2027')}
       <label>Exam date<input type="date" value={f.targetDate} onChange={set('targetDate')} /></label>
@@ -182,7 +201,7 @@ export default function ProfilePage() {
           <Avatar p={p} />
           <div>
             <h2>{p.name}</h2>
-            <div className="muted">@{p.username}</div>
+            <div><Link className="muted" to={`/u/${p.username}`} title="Your public profile">@{p.username}</Link></div>
             {s && <div className="level">{s.level.name}</div>}
           </div>
         </div>
