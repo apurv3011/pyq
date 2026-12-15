@@ -194,7 +194,7 @@ body {
   border-color: var(--line-strong);
 }
 
-/* icon-only switch: next to the logo in the sidebar, and in the mobile top bar */
+/* icon-only switch: top right of the page (desktop bar), and in the mobile top bar */
 .theme-btn.icon {
   padding: 0;
   width: 36px;
@@ -250,6 +250,14 @@ body {
   display: none;
 }
 
+/* desktop top bar: holds the theme switch at the top right */
+.tbar {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 1100px;
+  margin: -12px auto 10px;
+}
+
 .fullscreen {
   min-height: 100vh;
   padding: 28px 40px 50px;
@@ -262,6 +270,10 @@ body {
 
   .content {
     padding: 14px 16px calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .tbar {
+    display: none;
   }
 
   .mbar {

@@ -67,7 +67,8 @@ export function mountProfile(app, db) {
     if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) errors.push('username must be 3-30 letters, digits or underscores');
     else if (RESERVED.has(username.toLowerCase()) && username.toLowerCase() !== String((await row(uid)).username ?? '').toLowerCase()) errors.push('that username is reserved');
     const avatar = clean(b.avatarUrl, 500);
-    if (avatar && !/^https?:\/\//i.test(avatar)) errors.push('avatarUrl must start with http:// or https://');
+    // an image URL, or a built-in avatar code drawn by the web app (avatar:b2s1h3...)
+    if (avatar && !/^https?:\/\//i.test(avatar) && !/^avatar:([a-z]\d{1,2}){1,12}$/.test(avatar)) errors.push('avatarUrl must start with http:// or https://, or be a built-in avatar');
     const tags = Array.isArray(b.tags) ? [...new Set(b.tags.map((t) => clean(t, 24)).filter(Boolean))].slice(0, 10) : [];
     const targetDate = clean(b.targetDate, 10);
     if (targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) errors.push('targetDate must be YYYY-MM-DD');

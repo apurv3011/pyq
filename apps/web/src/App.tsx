@@ -15,6 +15,7 @@ const Forum = lazy(() => import('./pages/Forum'));
 const ForumThread = lazy(() => import('./pages/ForumThread'));
 const ForumMod = lazy(() => import('./pages/ForumMod'));
 const Person = lazy(() => import('./pages/Person'));
+const Resources = lazy(() => import('./pages/Resources'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
@@ -31,7 +32,7 @@ import { useTheme } from './lib/theme';
 
 const SIDE: [string, string, string][] = [
   ['/', 'Overview', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
-  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/subjects', 'Subjects', 'subjects'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
+  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/subjects', 'Subjects', 'subjects'], ['/resources', 'Resources', 'resources'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
   ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/profile', 'Profile', 'profile'],
@@ -67,7 +68,7 @@ function Sidebar() {
   const left = me.data?.targetDate ? daysUntil(me.data.targetDate) : null;
   return (
     <aside className="side">
-      <div className="side-top"><Brand /><ThemeButton compact /></div>
+      <div className="side-top"><Brand /></div>
       {SIDE.map(([to, label, icon]) => <SideItem key={to} to={to} label={label} icon={icon} />)}
       {/* <div className="side-foot">
         <div className="countdown">
@@ -98,6 +99,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {!hidden && <Sidebar />}
       <div className={hidden ? 'fs-body' : 'content'}>
         {!hidden && <div className="mbar"><Brand /><ThemeButton compact /></div>}
+        {!hidden && <div className="tbar"><ThemeButton compact /></div>}
         {!hidden && user?.email && !user.emailVerified && !dismissed && (
           <div className="vbanner" role="status">
             <span>Verify your email to protect your account.</span>
@@ -137,6 +139,8 @@ function Gate() {
           <Route path="/" element={<Home />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/s/:slug" element={<SubjectPage />} />
+          <Route path="/resources" element={<Resources />} />
+          <Route path="/resources/:slug" element={<Resources />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/quiz/new" element={<QuizSetup />} />
           <Route path="/quiz/smart" element={<Navigate to="/quiz/new?type=smart" replace />} />

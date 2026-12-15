@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import type { ForumAuthor, ForumPost, ForumReaction, Role } from '../types';
 import { ago } from './time';
+import { avatarSrc } from './avatar';
 import { useAsync } from './useAsync';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
@@ -13,7 +14,7 @@ export const isMod = (r?: Role) => r === 'moderator' || r === 'admin';
 export function Avatar({ a, size = 32 }: { a: ForumAuthor | null; size?: number }) {
   const [broken, setBroken] = useState(false);
   const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
-  if (a?.avatarUrl && !broken) return <img className="f-av" style={style} src={a.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
+  if (a?.avatarUrl && !broken) return <img className="f-av" style={style} src={avatarSrc(a.avatarUrl)} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
   return <span className="f-av ph" style={style} aria-hidden>{a ? initials(a.name || a.username) : '–'}</span>;
 }
 
