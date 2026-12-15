@@ -14,6 +14,11 @@ const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'as
 const clamp = (n, lo, hi, d) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
 const j = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 
+const IMMUTABLE = 'public, max-age=31536000, s-maxage=31536000, immutable';
+const SHARED_TTL = 10 * 60e3;
+// lists that are the same for everyone and change only on import: the browser may reuse them for 5 minutes
+const SHARED_CACHE = 'private, max-age=300, stale-while-revalidate=86400';
+
 export function createApp(db, { webDist, singleUser = false, config = {}, mailer, fetchKeys } = {}) {
   const app = express();
   app.use(express.json({ limit: '100kb' }));
@@ -55,11 +60,16 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
     res.json({ ok: true, questions: (await q('SELECT COUNT(*) n FROM questions').get()).n });
   });
 
+  // question counts change only when questions are imported: kept for a few minutes per server instance
+  let subjectsCache = null;
   app.get('/api/subjects', async (req, res) => {
-    const uid = req.uid;
-    res.json(await q(`SELECT s.id, s.slug, s.name, COUNT(q.id) AS count
+    if (!subjectsCache || Date.now() - subjectsCache.at > SHARED_TTL) {
+      subjectsCache = { at: Date.now(), rows: await q(`SELECT s.id, s.slug, s.name, COUNT(q.id) AS count
                 FROM subjects s LEFT JOIN questions q ON q.subject_id = s.id
-                GROUP BY s.id ORDER BY s.position`).all());
+                GROUP BY s.id ORDER BY s.position`).all() };
+    }
+    res.setHeader('Cache-Control', SHARED_CACHE);
+    res.json(subjectsCache.rows);
   });
 
   app.get('/api/subjects/:slug/topics', async (req, res) => {
@@ -83,6 +93,7 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
   app.get('/api/exams', async (req, res) => {
     // the pickers offer states only; ?all=1 adds the single exams (still accepted as filters, e.g. exam=uppcs)
     const list = await examCounts(db, req.query.subject ? String(req.query.subject) : '');   // subject: one slug or a comma list
+    res.setHeader('Cache-Control', SHARED_CACHE);
     res.json(req.query.all === '1' ? list : list.filter((e) => e.group));
   });
 
@@ -212,8 +223,19 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
 
   // production: the same process serves the built frontend
   if (webDist && fs.existsSync(path.join(webDist, 'index.html'))) {
-    app.use(express.static(webDist));
-    app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(path.join(webDist, 'index.html')) : next()));
+    // built files are named after their content, so a browser or CDN can keep them for a year;
+    // index.html names the current ones, so it is always checked again (cheap: an ETag answer is a 304)
+    app.use(express.static(webDist, {
+      index: false,
+      setHeaders(res, file) {
+        res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(file) ? IMMUTABLE : 'public, max-age=86400');
+      },
+    }));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
   }
 
   app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'internal error' }); });

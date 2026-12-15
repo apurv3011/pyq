@@ -9,6 +9,9 @@ const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migra
 export async function migrate(db) {
   await db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT DEFAULT CURRENT_TIMESTAMP)');
   const done = new Set((await db.prepare('SELECT name FROM schema_migrations').all()).map(r => r.name));
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
+  // the usual case on a server start: everything is applied, so one query is enough
+  if (files.every(f => done.has(f))) return [];
 
   const tableExists = async (name) => {
     if (db.dialect === 'pg') {
@@ -48,7 +51,7 @@ export async function migrate(db) {
   }
 
   const applied = [];
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
+  for (const f of files) {
     if (done.has(f)) continue;
     await tx(db, async () => {
       await db.exec(fs.readFileSync(path.join(dir, f), 'utf8'));

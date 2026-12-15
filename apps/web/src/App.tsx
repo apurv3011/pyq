@@ -1,25 +1,25 @@
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import Home from './pages/Home';
-import Subjects from './pages/Subjects';
-import SubjectPage from './pages/Subject';
-import Practice from './pages/Practice';
-import StatsPage from './pages/Stats';
-import ProfilePage from './pages/Profile';
-import QuizSetup from './pages/QuizSetup';
-import PaperPage from './pages/Paper';
-import QuizPage from './pages/Quiz';
-import Notebook from './pages/Notebook';
-import Heatmap from './pages/Heatmap';
-import Forum from './pages/Forum';
-import ForumThread from './pages/ForumThread';
-import ForumMod from './pages/ForumMod';
-import Person from './pages/Person';
+const Subjects = lazy(() => import('./pages/Subjects'));
+const SubjectPage = lazy(() => import('./pages/Subject'));
+const Practice = lazy(() => import('./pages/Practice'));
+const StatsPage = lazy(() => import('./pages/Stats'));
+const ProfilePage = lazy(() => import('./pages/Profile'));
+const QuizSetup = lazy(() => import('./pages/QuizSetup'));
+const PaperPage = lazy(() => import('./pages/Paper'));
+const QuizPage = lazy(() => import('./pages/Quiz'));
+const Notebook = lazy(() => import('./pages/Notebook'));
+const Heatmap = lazy(() => import('./pages/Heatmap'));
+const Forum = lazy(() => import('./pages/Forum'));
+const ForumThread = lazy(() => import('./pages/ForumThread'));
+const ForumMod = lazy(() => import('./pages/ForumMod'));
+const Person = lazy(() => import('./pages/Person'));
 import Login from './pages/auth/Login';
-import Signup from './pages/auth/Signup';
-import Forgot from './pages/auth/Forgot';
-import Verify from './pages/auth/Verify';
-import Welcome from './pages/auth/Welcome';
+const Signup = lazy(() => import('./pages/auth/Signup'));
+const Forgot = lazy(() => import('./pages/auth/Forgot'));
+const Verify = lazy(() => import('./pages/auth/Verify'));
+const Welcome = lazy(() => import('./pages/auth/Welcome'));
 import { AuthProvider, useAuth } from './lib/auth';
 import { Brand } from './lib/Brand';
 import { api } from './api';
@@ -132,6 +132,7 @@ function Gate() {
   return (
     <ChromeProvider>
       <Shell>
+        <Suspense fallback={<p className="muted">Loading…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/subjects" element={<Subjects />} />
@@ -151,11 +152,12 @@ function Gate() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />
         </Routes>
+        </Suspense>
       </Shell>
     </ChromeProvider>
   );
 }
 
 export default function App() {
-  return <AuthProvider><Gate /></AuthProvider>;
+  return <AuthProvider><Suspense fallback={<div className="splash"><Brand /><p className="muted">Loading…</p></div>}><Gate /></Suspense></AuthProvider>;
 }
