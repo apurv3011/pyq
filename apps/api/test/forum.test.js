@@ -168,3 +168,65 @@ test('posting too fast is slowed down', async () => {
   assert.equal(r.status, 429);
   assert.match(r.body.message, /3 threads/);
 });
+
+test('tags: cleaned on create, filterable, editable by the author, counted', async () => {
+  const dave = await user('Dave', 'dave@example.com');
+  const r = await call('/api/forum/threads', dave, { method: 'POST', body: { category: 'doubts', title: 'Finance Commission basics', body: 'which article?', tags: '#Polity, art-280 polity x !!! a-b c d e f' } });
+  assert.equal(r.status, 201);
+  const t = (await call(`/api/forum/threads/${r.body.id}`, dave)).body.thread;
+  assert.deepEqual(t.tags, ['polity', 'art-280', 'a-b']);
+  assert.equal((await call('/api/forum/threads?tag=polity', bob)).body.total, 1);
+  assert.equal((await call('/api/forum/threads?tag=%23POLITY', bob)).body.total, 1);
+  assert.equal((await call('/api/forum/threads?tag=art', bob)).body.total, 0);      // whole tags only
+  assert.equal((await call('/api/forum/threads?q=art-280', bob)).body.total, 1);    // search looks at tags too
+  assert.equal((await call(`/api/forum/threads/${r.body.id}`, bob, { method: 'PUT', body: { tags: 'spam' } })).status, 403);
+  assert.deepEqual((await call(`/api/forum/threads/${r.body.id}`, dave, { method: 'PUT', body: { tags: ['economy', 'polity'] } })).body.tags, ['economy', 'polity']);
+  const tags = (await call('/api/forum/tags', bob)).body;
+  assert.deepEqual(tags.find((x) => x.tag === 'polity'), { tag: 'polity', count: 1 });
+  const byDave = (await call(`/api/forum/threads?user=${t.author.username}`, bob)).body;
+  assert.equal(byDave.total, 1);
+});
+
+let rtid, rpost;
+test('reactions: listed emoji only, one of each per person, shown on the post', async () => {
+  const eve = await user('Eve', 'eve@example.com');
+  rtid = (await call('/api/forum/threads', eve, { method: 'POST', body: { category: 'resources', title: 'Best map atlas?', body: 'Oxford or Orient?' } })).body.id;
+  rpost = (await call(`/api/forum/threads/${rtid}/posts`, bob, { method: 'POST', body: { body: 'Orient Blackswan.' } })).body.id;
+  const id = rpost, tid = rtid;
+  assert.equal((await call(`/api/forum/posts/${id}/reactions`, alice, { method: 'PUT', body: { emoji: '💩' } })).status, 400);
+  await call(`/api/forum/posts/${id}/reactions`, alice, { method: 'PUT', body: { emoji: '🔥' } });
+  await call(`/api/forum/posts/${id}/reactions`, alice, { method: 'PUT', body: { emoji: '🔥' } });
+  const r = await call(`/api/forum/posts/${id}/reactions`, admin, { method: 'PUT', body: { emoji: '🔥' } });
+  assert.deepEqual(r.body.reactions, [{ emoji: '🔥', count: 2, mine: true }]);
+  await call(`/api/forum/posts/${id}/reactions`, alice, { method: 'PUT', body: { emoji: '👍' } });
+  const post = (await call(`/api/forum/threads/${tid}`, alice)).body.posts.find((p) => p.id === id);
+  assert.deepEqual(post.reactions, [{ emoji: '👍', count: 1, mine: true }, { emoji: '🔥', count: 2, mine: true }]);
+  const off = await call(`/api/forum/posts/${id}/reactions`, alice, { method: 'PUT', body: { emoji: '🔥', on: false } });
+  assert.deepEqual(off.body.reactions, [{ emoji: '👍', count: 1, mine: true }, { emoji: '🔥', count: 1, mine: false }]);
+});
+
+test('comments: added under a post, deleted by their author or a moderator', async () => {
+  const id = rpost, tid = rtid;
+  assert.equal((await call(`/api/forum/posts/${id}/comments`, alice, { method: 'POST', body: { body: '   ' } })).status, 400);
+  const c1 = (await call(`/api/forum/posts/${id}/comments`, alice, { method: 'POST', body: { body: 'Agreed @bob 👍' } })).body.id;
+  const c2 = (await call(`/api/forum/posts/${id}/comments`, admin, { method: 'POST', body: { body: 'Second' } })).body.id;
+  let post = (await call(`/api/forum/threads/${tid}`, bob)).body.posts.find((p) => p.id === id);
+  assert.deepEqual(post.comments.map((c) => [c.body, c.mine]), [['Agreed @bob 👍', false], ['Second', false]]);
+  assert.equal((await call(`/api/forum/comments/${c1}`, bob, { method: 'DELETE' })).status, 403);
+  assert.equal((await call(`/api/forum/comments/${c1}`, alice, { method: 'DELETE' })).status, 200);
+  assert.equal((await call(`/api/forum/comments/${c2}`, admin, { method: 'DELETE' })).status, 200);
+  post = (await call(`/api/forum/threads/${tid}`, bob)).body.posts.find((p) => p.id === id);
+  assert.equal(post.comments.length, 0);
+});
+
+test('people: public profile by username, case-insensitive', async () => {
+  const me = (await call('/api/auth/me', bob)).body.user;
+  const r = await call(`/api/users/${me.username.toUpperCase()}`, alice);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.username, me.username);
+  assert.equal(r.body.me, false);
+  assert.equal(typeof r.body.stats.posts, 'number');
+  assert.equal(r.body.email, undefined);
+  assert.equal((await call(`/api/users/${me.username}`, bob)).body.me, true);
+  assert.equal((await call('/api/users/nobody_here', bob)).status, 404);
+});

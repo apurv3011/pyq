@@ -1,4 +1,4 @@
-import type { ForumCategory, ForumModQueue, ForumPost, ForumThread, ForumThreadFull, Role } from './types';
+import type { ForumCategory, ForumModQueue, ForumPost, ForumReaction, ForumThread, ForumThreadFull, PublicProfile, Role } from './types';
 import type { AuthUser, AnswerFeedback, ExamInfo, HeatSubject, HomeData, NotebookItem, Paper, PaperRequest, Preview, QuizFull, QuizResult, QuizSummary, Activity, Profile, Question, RecentItem, Stats, Subject, SubjectDetail, Summary } from './types';
 
 const tz = () => -new Date().getTimezoneOffset(); // minutes east of UTC, so streaks follow your local day
@@ -73,12 +73,14 @@ export const api = {
   notebook: (p: Record<string, string>) => req<{ total: number; items: NotebookItem[] }>('/notebook?' + new URLSearchParams(p)),
   heatmap: () => req<{ subjects: HeatSubject[] }>('/heatmap'),
   bookmark: (id: number, on: boolean) => req<{ bookmarked: boolean }>(`/bookmarks/${id}`, { method: on ? 'PUT' : 'DELETE' }),
+  person: (username: string) => req<PublicProfile>(`/users/${encodeURIComponent(username)}`),
+  usernameCheck: (u: string) => req<{ available: boolean; message: string }>(`/profile/username?u=${encodeURIComponent(u)}`),
   forum: {
     categories: () => req<ForumCategory[]>('/forum/categories'),
     threads: (p: Record<string, string>) => req<{ total: number; items: ForumThread[] }>('/forum/threads?' + new URLSearchParams(p)),
     thread: (id: number) => req<ForumThreadFull>(`/forum/threads/${id}`),
-    createThread: (b: { category: string; title: string; body: string }) => req<{ id: number }>('/forum/threads', { method: 'POST', body: JSON.stringify(b) }),
-    updateThread: (id: number, b: { title?: string; pinned?: boolean; locked?: boolean; hidden?: boolean }) =>
+    createThread: (b: { category: string; title: string; body: string; tags?: string[] }) => req<{ id: number }>('/forum/threads', { method: 'POST', body: JSON.stringify(b) }),
+    updateThread: (id: number, b: { title?: string; tags?: string[]; pinned?: boolean; locked?: boolean; hidden?: boolean }) =>
       req<ForumThread>(`/forum/threads/${id}`, { method: 'PUT', body: JSON.stringify(b) }),
     reply: (id: number, body: string) => req<{ id: number }>(`/forum/threads/${id}/posts`, { method: 'POST', body: JSON.stringify({ body }) }),
     question: (qid: number) => req<{ thread: { id: number; locked: boolean; postCount: number } | null; posts: ForumPost[]; viewer: { role: Role } }>(`/forum/questions/${qid}`),
@@ -87,6 +89,10 @@ export const api = {
     edit: (id: number, body: string) => req<{ ok: boolean }>(`/forum/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ body }) }),
     remove: (id: number) => req<{ ok: boolean }>(`/forum/posts/${id}`, { method: 'DELETE' }),
     vote: (id: number, on: boolean) => req<{ score: number; voted: boolean }>(`/forum/posts/${id}/vote`, { method: on ? 'PUT' : 'DELETE' }),
+    tags: () => req<{ tag: string; count: number }[]>('/forum/tags'),
+    react: (id: number, emoji: string, on: boolean) => req<{ reactions: ForumReaction[] }>(`/forum/posts/${id}/reactions`, { method: 'PUT', body: JSON.stringify({ emoji, on }) }),
+    comment: (id: number, body: string) => req<{ id: number }>(`/forum/posts/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+    removeComment: (id: number) => req<{ ok: boolean }>(`/forum/comments/${id}`, { method: 'DELETE' }),
     report: (id: number, reason: string) => req<{ ok: boolean }>(`/forum/posts/${id}/report`, { method: 'POST', body: JSON.stringify({ reason }) }),
     hide: (id: number, hidden: boolean) => req<{ ok: boolean }>(`/forum/posts/${id}/hidden`, { method: 'PUT', body: JSON.stringify({ hidden }) }),
     mod: () => req<ForumModQueue>('/forum/mod'),

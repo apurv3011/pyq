@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { Icon } from '../lib/Icons';
@@ -8,6 +8,7 @@ import { ago } from '../lib/time';
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+const examLabel = (name: string) => name.match(/\(([A-Z]+)\)/)?.[1] ?? name.replace(/\s*\(.*\)/, '');
 const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default function Home() {
@@ -16,6 +17,9 @@ export default function Home() {
   const subjects = useAsync(() => api.subjects(), []);
   const d = useAsync(() => api.home(subject), [rev, subject]);
   const forum = useAsync(() => api.forum.threads({ limit: '4' }), []);
+  const exams = useAsync(() => api.exams(), []);
+  const [q, setQ] = useState('');
+  const nav = useNavigate();
   if (d.error) return <p className="err">Could not load: {d.error}</p>;
   if (!d.data) return <p className="muted">Loading…</p>;
   const h = d.data;
@@ -38,16 +42,34 @@ export default function Home() {
 
   return (
     <div className="h-home">
-      <header className="h-head">
-        <div>
-          <p className="h-date muted">{today()}</p>
-          <h1>{greeting()}, {h.name.split(' ')[0]}</h1>
+      <header className="h-banner">
+        <div className="h-banner-top">
+          <div>
+            <p className="h-date">{today()}</p>
+            <h1>{greeting()}, {h.name.split(' ')[0]}</h1>
+            <p className="h-banner-sub">{h.stats.total.toLocaleString()} questions{exams.data ? ` · ${exams.data.filter((e) => e.group && e.count > 0).length} exams` : ''}</p>
+          </div>
+          <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject filter">
+            <option value="">All subjects</option>
+            {subjects.data?.filter((s) => s.count > 0).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+          </select>
         </div>
-        <select value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject filter">
-          <option value="">All subjects</option>
-          {subjects.data?.filter((s) => s.count > 0).map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-        </select>
+        <form className="h-search" role="search" onSubmit={(e) => { e.preventDefault(); const t = q.trim(); if (t) nav(`/practice?search=${encodeURIComponent(t)}${subject ? `&subject=${subject}` : ''}`); }}>
+          <Icon name="search" size={18} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions or topics" aria-label="Search questions" />
+          {q && <button type="submit" className="m-btn">Search</button>}
+        </form>
       </header>
+
+      {exams.data && (
+        <nav className="h-chips" aria-label="Practise by exam">
+          {exams.data.filter((e) => e.group && e.count > 0).sort((a, b) => b.count - a.count).map((e) => (
+            <Link key={e.slug} to={`/practice?exam=${e.slug}${subject ? `&subject=${subject}` : ''}`} className="h-chip" title={`${e.name}: ${e.count.toLocaleString()} questions`}>
+              {examLabel(e.name)} <small>{e.count.toLocaleString()}</small>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {h.active && (
         <div className="m-resume">

@@ -61,3 +61,17 @@ test('recent tabs', async () => {
   assert.equal((await fetch(base + '/api/profile/recent?tab=nope')).status, 400);
   assert.equal((await get('/api/questions?id=3')).items[0].id, 3);
 });
+
+test('username check: format, reserved names, taken, and your own', async () => {
+  await db.exec(`INSERT INTO users (id, name, username) VALUES (2, 'Riya', 'riya_k')`);
+  await db.exec(`UPDATE users SET username = 'support' WHERE id = 1`);
+  assert.equal((await put('/api/profile', { name: 'A', username: 'support' })).status, 200);   // an old reserved name can be kept
+  assert.deepEqual(await get('/api/profile/username?u=ab'), { available: false, message: 'Use 3-30 letters, digits or underscores.' });
+  assert.equal((await get('/api/profile/username?u=Admin')).available, false);
+  assert.equal((await put('/api/profile', { name: 'A', username: 'admin' })).status, 400);
+  assert.deepEqual(await get('/api/profile/username?u=RIYA_K'), { available: false, message: '@RIYA_K is taken.' });
+  assert.equal((await put('/api/profile', { name: 'A', username: 'Riya_K' })).status, 409);
+  assert.equal((await get('/api/profile/username?u=@new_name')).available, true);
+  assert.equal((await put('/api/profile', { name: 'A', username: 'new_name' })).status, 200);
+  assert.equal((await get('/api/profile/username?u=new_name')).available, true);           // already yours
+});

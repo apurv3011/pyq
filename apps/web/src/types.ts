@@ -98,12 +98,19 @@ export interface ForumCategory { slug: string; name: string; count: number }
 export interface ForumThread {
   id: number; category: string; title: string; questionId: number | null;
   pinned: boolean; locked: boolean; hidden: boolean; postCount: number; score: number;
-  lastPostAt: string; createdAt: string; author: ForumAuthor; excerpt?: string;
+  lastPostAt: string; createdAt: string; author: ForumAuthor; excerpt?: string; tags: string[];
 }
 export interface ForumPost {
   id: number; threadId: number; kind: 'post' | 'dispute'; score: number; voted: boolean;
   hidden: boolean; deleted: boolean; resolved: boolean; body: string; mine: boolean;
   author: ForumAuthor | null; createdAt: string; editedAt: string | null;
+  reactions: ForumReaction[]; comments: ForumComment[];
+}
+export interface ForumReaction { emoji: string; count: number; mine: boolean }
+export interface ForumComment { id: number; postId: number; body: string; author: ForumAuthor; createdAt: string; mine: boolean }
+export interface PublicProfile extends ForumAuthor {
+  bio: string; location: string; targetExam: string; joinedAt: string; me: boolean;
+  stats: { threads: number; posts: number; likes: number };
 }
 export interface ForumThreadFull {
   thread: ForumThread; posts: ForumPost[];

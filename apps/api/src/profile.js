@@ -36,6 +36,8 @@ export function streaks(days, tz, now = Date.now()) {
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const handle = (v, max) => clean(v, 200).replace(/^https?:\/\/(www\.)?(github\.com|linkedin\.com\/in)\//i, '').replace(/\/+$/, '').slice(0, max);
 
+export const RESERVED = new Set(['admin', 'administrator', 'moderator', 'mod', 'support', 'questionhour', 'prashnasetu', 'system', 'deleted', 'me', 'null', 'undefined']);
+
 export function mountProfile(app, db) {
   const row = async (uid) => await db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
   const shape = (u) => ({
@@ -46,6 +48,15 @@ export function mountProfile(app, db) {
 
   app.get('/api/profile', async (req, res) => res.json(shape(await row(req.uid))));
 
+  /** is this username free for me? Same rules as saving the profile; case does not matter */
+  app.get('/api/profile/username', async (req, res) => {
+    const username = clean(req.query.u, 40).replace(/^@/, '');
+    if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) return res.json({ available: false, message: 'Use 3-30 letters, digits or underscores.' });
+    if (RESERVED.has(username.toLowerCase())) return res.json({ available: false, message: 'That username is reserved.' });
+    const taken = await db.prepare('SELECT id FROM users WHERE lower(username) = lower(?) AND id <> ?').get(username, req.uid);
+    res.json(taken ? { available: false, message: `@${username} is taken.` } : { available: true, message: `@${username} is available.` });
+  });
+
   app.put('/api/profile', async (req, res) => {
     const uid = req.uid;
     const b = req.body ?? {};
@@ -54,6 +65,7 @@ export function mountProfile(app, db) {
     if (!name) errors.push('name is required');
     const username = clean(b.username, 30);
     if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) errors.push('username must be 3-30 letters, digits or underscores');
+    else if (RESERVED.has(username.toLowerCase()) && username.toLowerCase() !== String((await row(uid)).username ?? '').toLowerCase()) errors.push('that username is reserved');
     const avatar = clean(b.avatarUrl, 500);
     if (avatar && !/^https?:\/\//i.test(avatar)) errors.push('avatarUrl must start with http:// or https://');
     const tags = Array.isArray(b.tags) ? [...new Set(b.tags.map((t) => clean(t, 24)).filter(Boolean))].slice(0, 10) : [];
