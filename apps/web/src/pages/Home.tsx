@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { useAsync } from '../lib/useAsync';
+import { useCachedAsync } from '../lib/cache';
 import { Icon } from '../lib/Icons';
 import { Avatar } from '../lib/Forum';
 import { ago } from '../lib/time';
@@ -14,10 +14,11 @@ const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', da
 export default function Home() {
   const [rev, setRev] = useState(0);
   const [subject, setSubject] = useState('');
-  const subjects = useAsync(() => api.subjects(), []);
-  const d = useAsync(() => api.home(subject), [rev, subject]);
-  const forum = useAsync(() => api.forum.threads({ limit: '4' }), []);
-  const exams = useAsync(() => api.exams(), []);
+  // each part draws at once from what this device saw last, then refreshes
+  const subjects = useCachedAsync('subjects', () => api.subjects(), []);
+  const d = useCachedAsync(`home:${subject}`, () => api.home(subject), [rev]);
+  const forum = useCachedAsync('home-forum', () => api.forum.threads({ limit: '4' }), []);
+  const exams = useCachedAsync('exams', () => api.exams(), []);
   const [q, setQ] = useState('');
   const nav = useNavigate();
   if (d.error) return <p className="err">Could not load: {d.error}</p>;
