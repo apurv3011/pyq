@@ -222,7 +222,6 @@ export default function ProfilePage() {
   const p = prof.data, s = sum.data, a = act.data;
   if (!p) return <p className="muted">Loading…</p>;
   const next = s?.level.next;
-  const nextLocked = s?.badges.find((b) => !b.earned);
   const earned = s?.badges.filter((b) => b.earned) ?? [];
   const row = (icon: string, text: string, href?: string) =>
     <li><span className="ico">{icon}</span>{href ? <a href={href} target="_blank" rel="noreferrer">{text}</a> : text}</li>;
@@ -328,16 +327,16 @@ export default function ProfilePage() {
             ) : <p className="muted">Loading…</p>}
           </div>
         </div>
-        {s && (
+        {s && earned.length > 0 && (
           <div className="pcard">
             <div className="heat-head">
               <span><b>Badges</b></span>
-              <span className="muted"><b>{earned.length}</b> of {s.badges.length} earned{nextLocked ? <> · Next: <b>{nextLocked.name}</b></> : null}</span>
+              <span className="muted"><b>{earned.length}</b> earned</span>
             </div>
             <div className="badge-grid">
-              {[...earned, ...s.badges.filter((b) => !b.earned)].map((b) => (
-                <div key={b.id} className={'badge-item' + (b.earned ? '' : ' off')} title={b.description}>
-                  <Badge look={badgeLook(b.id, b.name)} size={82} locked={!b.earned} title={`${b.name}${b.earned ? '' : ' (locked)'}`} />
+              {earned.map((b) => (
+                <div key={b.id} className="badge-item" title={b.description}>
+                  <Badge look={badgeLook(b.id, b.name)} size={82} title={b.name} />
                   <b>{b.name}</b>
                   <small className="muted">{b.description}</small>
                 </div>

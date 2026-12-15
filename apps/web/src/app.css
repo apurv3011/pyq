@@ -2539,4 +2539,3 @@ a.btn {
 .badge-item { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; }
 .badge-item b { font-size: 13px; margin-top: 4px; }
 .badge-item small { font-size: 11.5px; line-height: 1.35; }
-.badge-item.off b { color: var(--ink-soft); font-weight: 500; }
