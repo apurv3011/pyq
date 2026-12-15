@@ -1,0 +1,22 @@
+{
+	"appId": "com.questionhour.app",
+	"appName": "QuestionHour",
+	"webDir": "dist",
+	"android": {
+		"allowMixedContent": false
+	},
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		},
+		"CapacitorCookies": {
+			"enabled": true
+		},
+		"SplashScreen": {
+			"launchShowDuration": 1200,
+			"launchAutoHide": true,
+			"backgroundColor": "#f2c14e",
+			"showSpinner": false
+		}
+	}
+}

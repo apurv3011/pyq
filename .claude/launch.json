@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "qh-preview", "runtimeExecutable": "node", "runtimeArgs": ["--disable-warning=ExperimentalWarning", "C:/Users/apurv/AppData/Local/Temp/claude/s/323603850582/scratchpad/run-preview.mjs"], "port": 3010 }
+  ]
+}
