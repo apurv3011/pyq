@@ -49,6 +49,12 @@ function Detail({ r, count }: { r: ResourceSubject; count?: number }) {
             <Books items={r.books} />
           </section>
         )}
+        {r.slug === 'polity' && (
+          <section className="m-panel">
+            <div className="h-panel-head"><h3>Constitution</h3><Link className="m-link" to="/resources/constitution">Open ›</Link></div>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Read every Article by Part, with the key cases on each.</p>
+          </section>
+        )}
         {r.links.length > 0 && (
           <section className="m-panel">
             <div className="h-panel-head"><h3>Online sources</h3></div>
@@ -87,6 +93,12 @@ export default function Resources() {
       <h1 className="rs-title">Resources</h1>
       <p className="muted">Books, NCERTs and trusted sources for every subject. Pick a subject to see what to read.</p>
       <div className="rs-grid">
+        <Link to="/resources/constitution" className="rs-tile" style={tint(38)}>
+          <span className="rs-emoji" aria-hidden="true">📜</span>
+          <span className="rs-name">Constitution</span>
+          <small className="muted">Every Part and Article with its text, plus landmark Supreme Court cases on each.</small>
+          <span className="rs-meta">All Articles · 12 Schedules · 245 cases</span>
+        </Link>
         {RESOURCES.map((r) => (
           <Link key={r.slug} to={`/resources/${r.slug}`} className="rs-tile" style={tint(r.hue)}>
             <span className="rs-emoji" aria-hidden="true">{r.emoji}</span>
