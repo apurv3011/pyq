@@ -38,7 +38,7 @@ const SIDE: [string, string, string][] = [
   ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/friends', 'Friends', 'friends'], ['/subjects', 'Subjects', 'subjects'], ['/resources', 'Resources', 'resources'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
-  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/profile', 'Profile', 'profile'],
+  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/friends', 'Friends', 'friends'], ['/profile', 'Profile', 'profile'],
 ];
 
 function ThemeButton({ compact = false }: { compact?: boolean }) {
