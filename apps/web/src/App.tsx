@@ -18,6 +18,7 @@ const Person = lazy(() => import('./pages/Person'));
 const Friends = lazy(() => import('./pages/Friends'));
 const ChallengePage = lazy(() => import('./pages/Challenge'));
 const Resources = lazy(() => import('./pages/Resources'));
+const Constitution = lazy(() => import('./pages/Constitution'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
@@ -37,7 +38,7 @@ const SIDE: [string, string, string][] = [
   ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/friends', 'Friends', 'friends'], ['/subjects', 'Subjects', 'subjects'], ['/resources', 'Resources', 'resources'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
-  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/profile', 'Profile', 'profile'],
+  ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/friends', 'Friends', 'friends'], ['/profile', 'Profile', 'profile'],
 ];
 
 function ThemeButton({ compact = false }: { compact?: boolean }) {
@@ -142,6 +143,7 @@ function Gate() {
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/s/:slug" element={<SubjectPage />} />
           <Route path="/resources" element={<Resources />} />
+          <Route path="/resources/constitution/:view?/:id?" element={<Constitution />} />
           <Route path="/resources/:slug" element={<Resources />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/quiz/new" element={<QuizSetup />} />

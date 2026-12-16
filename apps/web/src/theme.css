@@ -304,7 +304,7 @@ body {
     bottom: 0;
     z-index: 20;
     justify-content: space-around;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    padding: 8px 2px calc(8px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
   }
@@ -314,9 +314,11 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    min-width: 56px;
-    padding: 4px 6px;
-    font-size: 11px;
+    flex: 1 1 0;           /* seven tabs share the width evenly, down to small phones */
+    min-width: 0;
+    padding: 4px 1px;
+    font-size: 10.5px;
+    white-space: nowrap;
     color: var(--ink-soft);
     text-decoration: none;
   }
@@ -325,6 +327,7 @@ body {
     color: var(--accent);
     font-weight: 600;
   }
+  @media (max-width: 350px) { .tabbar a { font-size: 10px; letter-spacing: -.1px; } }
 
   .fullscreen {
     padding: 16px 14px 40px;
