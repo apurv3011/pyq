@@ -1,5 +1,6 @@
 import type { ForumCategory, ForumModQueue, ForumPost, ForumReaction, ForumThread, ForumThreadFull, PublicProfile, Role } from './types';
 import type { AuthUser, AnswerFeedback, ExamInfo, HeatSubject, HomeData, NotebookItem, Paper, PaperRequest, Preview, QuizFull, QuizResult, QuizSummary, Activity, Profile, Question, RecentItem, Stats, Subject, SubjectDetail, Summary } from './types';
+import type { Challenge, Compare, FriendLists, LeaderRow, Period, Person } from './types';
 
 const tz = () => -new Date().getTimezoneOffset(); // minutes east of UTC, so streaks follow your local day
 
@@ -75,6 +76,21 @@ export const api = {
   bookmark: (id: number, on: boolean) => req<{ bookmarked: boolean }>(`/bookmarks/${id}`, { method: on ? 'PUT' : 'DELETE' }),
   person: (username: string) => req<PublicProfile>(`/users/${encodeURIComponent(username)}`),
   usernameCheck: (u: string) => req<{ available: boolean; message: string }>(`/profile/username?u=${encodeURIComponent(u)}`),
+  friends: {
+    lists: () => req<FriendLists>('/friends'),
+    search: (q: string) => req<(Person & { following: boolean })[]>('/friends/search?' + new URLSearchParams({ q })),
+    follow: (username: string, on: boolean) => req<{ following: boolean }>(`/follows/${encodeURIComponent(username)}`, { method: on ? 'PUT' : 'DELETE' }),
+    leaderboard: (period: Period) => req<{ period: Period; rows: LeaderRow[] }>(`/friends/leaderboard?period=${period}&tz=${tz()}`),
+    compare: (username: string, period: Period = 'all') => req<Compare>(`/users/${encodeURIComponent(username)}/compare?period=${period}&tz=${tz()}`),
+  },
+  challenges: {
+    list: () => req<{ waiting: number; challenges: Challenge[] }>('/challenges'),
+    get: (id: number) => req<Challenge>(`/challenges/${id}`),
+    create: (b: { to: string[]; subjects?: string[]; size?: number; negative?: boolean; quizId?: number }) =>
+      req<Challenge>('/challenges', { method: 'POST', body: JSON.stringify(b) }),
+    play: (id: number, replace = false) => req<{ id: number; total: number; status?: string }>(`/challenges/${id}/play`, { method: 'POST', body: JSON.stringify({ replace }) }),
+    decline: (id: number) => req<{ ok: boolean }>(`/challenges/${id}/decline`, { method: 'POST' }),
+  },
   forum: {
     categories: () => req<ForumCategory[]>('/forum/categories'),
     threads: (p: Record<string, string>) => req<{ total: number; items: ForumThread[] }>('/forum/threads?' + new URLSearchParams(p)),

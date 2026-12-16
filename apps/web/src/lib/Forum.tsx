@@ -11,7 +11,7 @@ export const errText = (e: unknown) => (e instanceof ApiError ? e.friendly : Str
 export const isMod = (r?: Role) => r === 'moderator' || r === 'admin';
 
 /** profile picture, or initials when there is none or it fails to load */
-export function Avatar({ a, size = 32 }: { a: ForumAuthor | null; size?: number }) {
+export function Avatar({ a, size = 32 }: { a: Pick<ForumAuthor, 'name' | 'username' | 'avatarUrl'> | null; size?: number }) {
   const [broken, setBroken] = useState(false);
   const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
   if (a?.avatarUrl && !broken) return <img className="f-av" style={style} src={avatarSrc(a.avatarUrl)} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;

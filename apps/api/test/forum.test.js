@@ -210,6 +210,7 @@ test('comments: added under a post, deleted by their author or a moderator', asy
   assert.equal((await call(`/api/forum/posts/${id}/comments`, alice, { method: 'POST', body: { body: '   ' } })).status, 400);
   const c1 = (await call(`/api/forum/posts/${id}/comments`, alice, { method: 'POST', body: { body: 'Agreed @bob 👍' } })).body.id;
   const c2 = (await call(`/api/forum/posts/${id}/comments`, admin, { method: 'POST', body: { body: 'Second' } })).body.id;
+  assert.ok(c1 > 0 && c2 > c1, 'comments get real ids (PostgreSQL needs RETURNING id)');
   let post = (await call(`/api/forum/threads/${tid}`, bob)).body.posts.find((p) => p.id === id);
   assert.deepEqual(post.comments.map((c) => [c.body, c.mine]), [['Agreed @bob 👍', false], ['Second', false]]);
   assert.equal((await call(`/api/forum/comments/${c1}`, bob, { method: 'DELETE' })).status, 403);

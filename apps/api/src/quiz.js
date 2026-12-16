@@ -36,7 +36,7 @@ export function mountQuiz(app, db) {
   const row = async (uid, id) => await q('SELECT * FROM quiz_sessions WHERE id = ? AND user_id = ?').get(id, uid);
   const summary = (s) => {
     const ids = j(s.question_ids, []), ans = j(s.answers, {});
-    return { id: s.id, kind: s.kind, mode: s.mode, negative: !!s.negative, endsAt: s.ends_at, title: s.title, status: s.status, total: ids.length, answered: Object.keys(ans).length };
+    return { id: s.id, kind: s.kind, challengeId: s.challenge_id ?? null, mode: s.mode, negative: !!s.negative, endsAt: s.ends_at, title: s.title, status: s.status, total: ids.length, answered: Object.keys(ans).length };
   };
   const active = async (uid) => await q(`SELECT * FROM quiz_sessions WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(uid);
   const notebookCount = async (uid) => (await q(`SELECT COUNT(*) n FROM questions q WHERE ${GRADABLE} AND q.id IN (${NOTEBOOK(uid)})`).get()).n;
@@ -80,15 +80,15 @@ export function mountQuiz(app, db) {
     return out;
   }
 
-  async function start({ uid, kind, mode = 'practice', negative = false, title, ids, replace }, res) {
+  async function start({ uid, kind, mode = 'practice', negative = false, title, ids, replace, challengeId = null }, res) {
     if (!ids.length) return res.status(400).json({ error: 'no questions match these choices' });
     const cur = await active(uid);
     if (cur && !replace) return res.status(409).json({ error: 'quiz_in_progress', active: summary(cur) });
     const endsAt = mode === 'exam' ? new Date(Date.now() + ids.length * SECONDS_PER_Q * 1000).toISOString() : null;
     const id = await tx(db, async () => {
       if (cur) await q(`UPDATE quiz_sessions SET status = 'discarded', updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(cur.id);
-      return (await q('INSERT INTO quiz_sessions (user_id, kind, mode, negative, ends_at, title, question_ids) VALUES (?,?,?,?,?,?,?)')
-        .run(uid, kind, mode, negative ? 1 : 0, endsAt, title, JSON.stringify(ids))).lastInsertRowid;
+      return (await q('INSERT INTO quiz_sessions (user_id, kind, mode, negative, ends_at, title, question_ids, challenge_id) VALUES (?,?,?,?,?,?,?,?)')
+        .run(uid, kind, mode, negative ? 1 : 0, endsAt, title, JSON.stringify(ids), challengeId)).lastInsertRowid;
     });
     res.status(201).json({ id: Number(id), total: ids.length });
   }
@@ -144,7 +144,7 @@ export function mountQuiz(app, db) {
     const st = streaks(days, tz);
 
     const recent = recentRows
-      .map((s) => { const r = result(s); return { id: s.id, kind: s.kind, mode: s.mode, title: s.title, correct: r.correct, total: r.total, marks: r.marks, at: s.finished_at }; });
+      .map((s) => { const r = result(s); return { id: s.id, kind: s.kind, challengeId: s.challenge_id ?? null, mode: s.mode, title: s.title, correct: r.correct, total: r.total, marks: r.marks, at: s.finished_at }; });
 
     res.json({
       name: user.name,
@@ -323,4 +323,5 @@ export function mountQuiz(app, db) {
     }
     res.json({ subjects: [...subjects.values()] });
   });
+  return { start, result, load };
 }

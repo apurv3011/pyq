@@ -228,6 +228,9 @@ function Results({ quiz, smart }: { quiz: QuizFull; smart: () => void }) {
       )}
       <div className="row res-actions">
         <Link className="btn light" to="/">Back to Overview</Link>
+        {quiz.challengeId
+          ? <Link className="btn primary" to={`/challenge/${quiz.challengeId}`}>See challenge results</Link>
+          : quiz.status === 'finished' && <Link className="btn" to={`/friends?tab=challenges&quiz=${quiz.id}`}>Challenge a friend</Link>}
         {fix > 0 && <Link className="btn" to="/notebook">Open Notebook ({fix})</Link>}
         {fix > 0 && <button className="btn" onClick={smart}>Smart Quiz</button>}
       </div>
