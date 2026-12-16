@@ -18,7 +18,6 @@ const Person = lazy(() => import('./pages/Person'));
 const Friends = lazy(() => import('./pages/Friends'));
 const ChallengePage = lazy(() => import('./pages/Challenge'));
 const Resources = lazy(() => import('./pages/Resources'));
-const Constitution = lazy(() => import('./pages/Constitution'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
@@ -143,7 +142,6 @@ function Gate() {
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/s/:slug" element={<SubjectPage />} />
           <Route path="/resources" element={<Resources />} />
-          <Route path="/resources/constitution/:view?/:id?" element={<Constitution />} />
           <Route path="/resources/:slug" element={<Resources />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/quiz/new" element={<QuizSetup />} />
