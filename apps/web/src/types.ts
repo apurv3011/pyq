@@ -59,7 +59,7 @@ export interface HomeData {
   stats: { solved: number; total: number; accuracy: number | null; answeredToday: number };
   focus: FocusTopic[]; recent: RecentQuiz[];
 }
-export interface QuizSummary { id: number; kind: 'quiz' | 'smart'; mode: 'practice' | 'exam'; negative: boolean; endsAt: string | null; title: string; status: string; total: number; answered: number }
+export interface QuizSummary { id: number; kind: 'quiz' | 'smart' | 'challenge'; challengeId: number | null; mode: 'practice' | 'exam'; negative: boolean; endsAt: string | null; title: string; status: string; total: number; answered: number }
 export interface QuizResult {
   total: number; correct: number; wrong: number; skipped: number; accuracy: number; mode: 'practice' | 'exam'; negative: boolean;
   marks?: number; maxMarks?: number; timeUsedSec?: number; timeLimitSec?: number;
@@ -122,4 +122,27 @@ export interface ForumModQueue {
   disputes: { postId: number; threadId: number; questionId: number; title: string; body: string; author: ForumAuthor; createdAt: string }[];
   moderators: ForumAuthor[];
   viewer: { role: Role };
+}
+
+// ---------------------------------------------------------------- friends
+export interface Person { id: number; username: string; name: string; avatarUrl: string }
+export interface PracticeStats {
+  answered: number; correct: number; accuracy: number | null; solved: number;
+  streak: number; bestStreak: number; activeDays: number; level: string;
+}
+export type Period = 'week' | 'month' | 'all';
+export interface LeaderRow extends Person, PracticeStats { me: boolean }
+export interface FriendLists { following: (Person & { followsYou: boolean })[]; followers: (Person & { following: boolean })[] }
+export interface SubjectCompare { slug: string; name: string; them: { attempted: number; solved: number; accuracy: number | null }; me: { attempted: number; solved: number; accuracy: number | null } | null }
+export interface Compare {
+  user: Person; self: boolean; period: Period; following: boolean; followsYou: boolean; followers: number; followingCount: number;
+  them: PracticeStats; me: PracticeStats | null; subjects: SubjectCompare[];
+}
+export interface ChallengePlayer {
+  user: Person; me: boolean; sender: boolean; status: 'waiting' | 'playing' | 'finished' | 'declined';
+  correct?: number; wrong?: number; marks?: number; timeSec?: number | null; rank?: number; finishedAt?: string;
+}
+export interface Challenge {
+  id: number; title: string; total: number; negative: boolean; createdAt: string; from: Person; mine: boolean;
+  myStatus: ChallengePlayer['status']; myQuizId: number | null; declined: boolean; revealed: boolean; players: ChallengePlayer[];
 }

@@ -8,9 +8,11 @@ const tzOf = (req) => {
 const iso = (d) => d.toISOString().slice(0, 10);
 
 
-const LEVELS = [
+export const LEVELS = [
   [0, 'Aspirant'], [100, 'Prelims Starter'], [500, 'Practitioner'], [1500, 'Prelims Ready'], [3000, 'Topper Track'],
 ];
+
+export const levelOf = (solved) => LEVELS.reduce((l, x) => (solved >= x[0] ? x : l), LEVELS[0])[1];
 
 /** every active day (all time) in the user's timezone, with attempt counts */
 export async function activeDays(db, uid, tz) {

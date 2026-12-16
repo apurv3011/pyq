@@ -8,6 +8,7 @@ import { mountProfile } from './profile.js';
 import { mountQuiz } from './quiz.js';
 import { mountPaper } from './paper.js';
 import { mountForum, adminList } from './forum.js';
+import { mountFriends } from './friends.js';
 import { examIndex, examCounts, examYears, sourceFilter } from './exams.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
@@ -215,9 +216,10 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
   });
 
   mountProfile(app, db);
-  mountQuiz(app, db);
+  const quiz = mountQuiz(app, db);
   mountPaper(app, db);
   mountForum(app, db, { admins: adminList(config.forumAdmins) });
+  mountFriends(app, db, quiz);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown endpoint' }));
 

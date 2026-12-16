@@ -15,6 +15,8 @@ const Forum = lazy(() => import('./pages/Forum'));
 const ForumThread = lazy(() => import('./pages/ForumThread'));
 const ForumMod = lazy(() => import('./pages/ForumMod'));
 const Person = lazy(() => import('./pages/Person'));
+const Friends = lazy(() => import('./pages/Friends'));
+const ChallengePage = lazy(() => import('./pages/Challenge'));
 const Resources = lazy(() => import('./pages/Resources'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
@@ -32,7 +34,7 @@ import { useTheme } from './lib/theme';
 
 const SIDE: [string, string, string][] = [
   ['/', 'Overview', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
-  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/subjects', 'Subjects', 'subjects'], ['/resources', 'Resources', 'resources'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
+  ['/heatmap', 'Memory Heatmap', 'heatmap'], ['/forum', 'Forum', 'forum'], ['/friends', 'Friends', 'friends'], ['/subjects', 'Subjects', 'subjects'], ['/resources', 'Resources', 'resources'], ['/practice?status=bookmarked', 'Bookmarks', 'bookmarks'], ['/profile', 'Profile', 'profile'],
 ];
 const TABS: [string, string, string][] = [
   ['/', 'Home', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Quiz', 'quiz'], ['/notebook', 'Notebook', 'notebook'], ['/forum', 'Forum', 'forum'], ['/profile', 'Profile', 'profile'],
@@ -152,6 +154,8 @@ function Gate() {
           <Route path="/forum/t/:id" element={<ForumThread />} />
           <Route path="/forum/mod" element={<ForumMod />} />
           <Route path="/u/:username" element={<Person />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/challenge/:id" element={<ChallengePage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />

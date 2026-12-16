@@ -5,6 +5,7 @@ import { useCachedAsync } from '../lib/cache';
 import { Icon } from '../lib/Icons';
 import { Avatar } from '../lib/Forum';
 import { ago } from '../lib/time';
+import type { LeaderRow } from '../types';
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
@@ -141,6 +142,8 @@ export default function Home() {
             ))}
         </section>
 
+        <FriendsCard />
+
         <section className="m-panel h-community">
           <div className="h-panel-head">
             <h3>Community</h3>
@@ -189,5 +192,49 @@ export default function Home() {
         ))}
       </section>
     </div>
+  );
+}
+
+/** this week among you and the people you follow: the top three, your place, and challenges waiting for you */
+function FriendsCard() {
+  const b = useCachedAsync('friends-week', () => api.friends.leaderboard('week'), []);
+  const ch = useCachedAsync('challenges', () => api.challenges.list(), []);
+  const rows: LeaderRow[] = b.data ? [...b.data.rows].sort((x, y) => y.correct - x.correct || y.answered - x.answered || (x.me ? -1 : y.me ? 1 : 0)) : [];
+  const mine = rows.findIndex((r) => r.me);
+  const ahead = mine > 0 ? rows[mine - 1] : null;
+  const show = rows.map((r, i) => ({ r, i })).filter(({ i }) => i < 3 || i === mine);
+  const waiting = ch.data?.waiting ?? 0;
+  return (
+    <section className="m-panel h-friends">
+      <div className="h-panel-head">
+        <h3>Friends this week</h3>
+        <Link className="m-link" to="/friends">Leaderboard</Link>
+      </div>
+      {waiting > 0 && (
+        <Link to="/friends?tab=challenges" className="h-challenge"><Icon name="trophy" size={18} />{waiting === 1 ? 'A challenge is waiting for you' : `${waiting} challenges are waiting for you`}<span aria-hidden>→</span></Link>
+      )}
+      {b.error && <p className="muted m-empty">Could not load your friends.</p>}
+      {!b.data && !b.error && <p className="muted m-empty">Loading…</p>}
+      {b.data && rows.length <= 1 && (
+        <div className="h-empty-cta">
+          <p className="muted m-empty">Follow people you prepare with to compare progress and send challenges.</p>
+          <Link className="m-btn ghost" to="/friends?tab=people">Find people</Link>
+        </div>
+      )}
+      {rows.length > 1 && show.map(({ r, i }) => (
+        <Link key={r.id} to={r.me ? '/friends' : `/u/${r.username}`} className={'m-row h-friend' + (r.me ? ' me' : '')}>
+          <span className={'fr-rank' + (i < 3 ? ` top${i + 1}` : '')}>{i + 1}</span>
+          <Avatar a={r} size={28} />
+          <span className="m-row-t">{r.me ? 'You' : r.name || r.username}</span>
+          <b>{r.correct}</b>
+        </Link>
+      ))}
+      {rows.length > 1 && (
+        <p className="muted h-friend-note">
+          {mine === 0 ? (rows[0].correct > 0 ? "You're leading your circle this week." : 'Nobody has answered this week yet: take the lead.')
+            : ahead ? `${ahead.correct - rows[mine].correct + 1} more correct answers to pass ${ahead.me ? 'them' : '@' + ahead.username}.` : ''}
+        </p>
+      )}
+    </section>
   );
 }
