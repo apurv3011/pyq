@@ -7,6 +7,7 @@ import { Avatar } from '../lib/Forum';
 import { Icon } from '../lib/Icons';
 import { ago } from '../lib/time';
 import { withReplace } from '../lib/startQuiz';
+import { Loading } from '../lib/Shimmer';
 
 export const PERIODS: [Period, string][] = [['week', '7 days'], ['month', '30 days'], ['all', 'All time']];
 type Metric = 'correct' | 'answered' | 'accuracy' | 'streak' | 'solved';
@@ -81,7 +82,7 @@ function Board() {
         {METRICS.map(([k, label]) => <button key={k} className={'f-chipbtn outline' + (metric === k ? ' on' : '')} onClick={() => setMetric(k)}>{label}</button>)}
       </div>
       {b.error && <p className="err">{b.error}</p>}
-      {!b.data && !b.error && <p className="muted">Loading…</p>}
+      {!b.data && !b.error && <Loading />}
       {b.data && rows.length <= 1 && (
         <div className="m-panel fr-empty">
           <Icon name="friends" size={28} />
@@ -191,7 +192,7 @@ function Challenges({ list, error, reload }: { list?: Challenge[]; error?: strin
         <button className="m-btn fr-new" onClick={() => setOpen(true)}><Icon name="trophy" size={18} /> New challenge</button>
       )}
       {error && <p className="err">{error}</p>}
-      {!list && !error && <p className="muted">Loading…</p>}
+      {!list && !error && <Loading />}
       {list && list.length === 0 && !open && <p className="muted">No challenges yet. Send one: everyone gets the same questions as a timed exam, and the best marks win.</p>}
       <div className="fr-challenges">
         {list?.map((c) => <ChallengeCard key={c.id} c={c} reload={reload} />)}

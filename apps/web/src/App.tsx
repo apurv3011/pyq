@@ -35,6 +35,7 @@ import { ChromeProvider, useChrome } from './lib/chrome';
 import { Icon } from './lib/Icons';
 import { daysUntil } from './lib/time';
 import { useTheme } from './lib/theme';
+import { Loading } from './lib/Shimmer';
 
 const SIDE: [string, string, string][] = [
   ['/', 'Overview', 'overview'], ['/practice', 'Practice', 'practice'], ['/quiz/new', 'Take Quiz', 'quiz'], ['/paper', 'Question Paper', 'paper'], ['/notebook', 'Notebook', 'notebook'],
@@ -138,7 +139,7 @@ const STANDALONE = ['/welcome', '/verify'];
 function Gate() {
   const { user } = useAuth();
   const loc = useLocation();
-  if (user === undefined) return <div className="splash"><Brand /><p className="muted">Loading…</p></div>;
+  if (user === undefined) return <div className="splash"><Brand /><Loading /></div>;
   if (!user) {
     // the public home page, for visitors and search engines
     if (loc.pathname === '/') return <Landing />;
@@ -165,7 +166,7 @@ function Gate() {
   return (
     <ChromeProvider>
       <Shell>
-        <Suspense fallback={<p className="muted">Loading…</p>}>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/subjects" element={<Subjects />} />
@@ -201,5 +202,5 @@ function Gate() {
 }
 
 export default function App() {
-  return <AuthProvider><Suspense fallback={<div className="splash"><Brand /><p className="muted">Loading…</p></div>}><Gate /></Suspense></AuthProvider>;
+  return <AuthProvider><Suspense fallback={<div className="splash"><Brand /><Loading /></div>}><Gate /></Suspense></AuthProvider>;
 }

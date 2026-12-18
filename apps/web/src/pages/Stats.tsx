@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
+import { Loading } from '../lib/Shimmer';
 
 export default function StatsPage() {
   const s = useAsync(() => api.stats(), []);
   if (s.error) return <p className="err">{s.error}</p>;
-  if (!s.data) return <p className="muted">Loading…</p>;
+  if (!s.data) return <Loading />;
   const d = s.data;
   const pct = (c: number, a: number) => (a ? Math.round((100 * c) / a) : 0);
   return (

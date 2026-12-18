@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { PublicLayout } from '../lib/PublicLayout';
+import { Loading } from '../lib/Shimmer';
 
 const n = (x: number) => Number(x).toLocaleString('en-IN');
 
@@ -17,7 +18,7 @@ function AllSubjects() {
   return (
     <>
       <h1>Previous-year questions by subject</h1>
-      <p className="muted">{d.data ? `${n(total)} questions from UPPCS, BPSC and other State PCS exams, with answers.` : 'Loading…'}</p>
+      {d.data ? <p className="muted">{`${n(total)} questions from UPPCS, BPSC and other State PCS exams, with answers.`}</p> : <Loading />}
       <div className="pb-grid">
         {d.data?.map((s) => (
           <Link key={s.slug} to={`/pyq/${s.slug}`} className="pb-card"><b>{s.name}</b><span className="muted">{n(s.count)} questions</span></Link>
@@ -31,7 +32,7 @@ function OneSubject({ slug }: { slug: string }) {
   const d = useAsync(() => api.publicSubject(slug), [slug]);
   useEffect(() => { if (d.data) document.title = `${d.data.subject.name} previous-year questions (PYQs) by topic`; }, [d.data]);
   if (d.error) return <Missing />;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
   const { subject: s, topics } = d.data;
   const groups = [...new Set(topics.map((t) => t.group))];
   return (
@@ -59,7 +60,7 @@ function OneTopic({ slug, id }: { slug: string; id: number }) {
   const d = useAsync(() => api.publicTopic(slug, id, page), [slug, id, page]);
   useEffect(() => { if (d.data) document.title = `${d.data.topic.name} – ${d.data.subject.name} PYQs${page > 1 ? ` – page ${page}` : ''}`; window.scrollTo(0, 0); }, [d.data, page]);
   if (d.error) return <Missing />;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
   const t = d.data;
   const go = (p: number) => setSp(p > 1 ? { page: String(p) } : {});
   return (

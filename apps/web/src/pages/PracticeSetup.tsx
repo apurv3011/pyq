@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { useExamYears } from '../lib/ExamPicker';
+import { Loading } from '../lib/Shimmer';
 
 const SIZES = [10, 20, 30, 50, 100];
 const SHOW: [string, string][] = [['', 'All questions'], ['unattempted', 'Not attempted'], ['wrong', 'Last answer wrong']];
@@ -136,7 +137,7 @@ function TopicChips({ slug, exam, year, many, selected, onToggle }: {
 }) {
   const d = useAsync(() => api.subject(slug, { exam, year }), [slug, exam, year]);
   if (d.error) return <p className="err">{d.error}</p>;
-  if (!d.data) return <p className="muted qs-hint">Loading topics…</p>;
+  if (!d.data) return <Loading className="qs-hint" text="Loading topics…" />;
   const { subject, topics } = d.data;
   return (
     <div className="qs-topics">

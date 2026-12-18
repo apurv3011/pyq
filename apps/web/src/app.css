@@ -2562,3 +2562,15 @@ a.btn {
 @keyframes nb-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nb-badge { animation: none; } }
 @media print { .sh-back, .share-btn { display: none; } }
+
+/* shimmer-wave loading text (lib/Shimmer.tsx) */
+.shw { --shw-base: color-mix(in oklab, currentColor 50%, transparent); --shw-hi: currentColor; display: inline-block; perspective: 500px; }
+p.shw, div.shw { display: block; }
+.shw > span { display: inline-block; white-space: pre; transform-style: preserve-3d; color: var(--shw-base); animation: shw var(--shw-cycle, 1.4s) ease-in-out infinite both; }
+@keyframes shw {
+  0%, 72%, 100% { transform: none; color: var(--shw-base); }
+  36% { transform: translate3d(2px, -2px, 10px) scale(1.1) rotateY(10deg); color: var(--shw-hi); }
+}
+.loading { color: var(--ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .shw > span { animation: none; color: inherit; } .loading { color: var(--ink-soft); } }
+.sh-img .loading { color: #e8f3ef; }

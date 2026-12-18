@@ -16,6 +16,7 @@ import { ShareSheet } from '../lib/ShareSheet';
 import { NewBadgePopup } from '../lib/BadgeShare';
 import { quizCardImage } from '../lib/shareCards';
 import type { AnswerFeedback, QuizFull, Summary } from '../types';
+import { Loading } from '../lib/Shimmer';
 
 const L = ['A', 'B', 'C', 'D', 'E'];
 
@@ -114,7 +115,7 @@ export default function QuizPage() {
   };
 
   if (err) return <p className="err">{err} <Link to="/">Back to Overview</Link></p>;
-  if (!quiz || !q) return <p className="muted">Loading quiz…</p>;
+  if (!quiz || !q) return <Loading text="Loading quiz…" />;
 
   // =========================================================== results
   if (quiz.status !== 'active') return <Results quiz={quiz} smart={smart} />;

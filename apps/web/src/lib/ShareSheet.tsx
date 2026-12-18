@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Loading } from './Shimmer';
 
 /**
  * A dialog that shows a share image and the ways to send it:
@@ -51,7 +52,7 @@ export function ShareSheet({ heading, make, text, url, fileName, onClose }: {
     <div className="sh-back" onClick={onClose}>
       <div className="sh" role="dialog" aria-modal="true" aria-label={heading} tabIndex={-1} ref={box} onClick={(e) => e.stopPropagation()}>
         <div className="sh-head"><h3>{heading}</h3><button className="sh-x" onClick={onClose} aria-label="Close">×</button></div>
-        <div className="sh-img">{src ? <img src={src} alt="Share image preview" /> : <span className="muted">{err || 'Making your image…'}</span>}</div>
+        <div className="sh-img">{src ? <img src={src} alt="Share image preview" /> : err ? <span className="muted">{err}</span> : <Loading as="span" text="Making your image…" />}</div>
         <div className="sh-acts">
           {'share' in navigator && <button className="btn primary" onClick={shareNative} disabled={!blob && !err}>Share{canShareFile ? ' image' : ''}</button>}
           <a className="btn sh-wa" href={`https://wa.me/?text=${enc(full)}`} target="_blank" rel="noreferrer">WhatsApp</a>

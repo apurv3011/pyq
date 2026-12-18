@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import type { Bucket } from '../types';
+import { Loading } from '../lib/Shimmer';
 
 const ORDER: Record<Bucket, number> = { weak: 0, average: 1, strong: 2, learning: 3, unseen: 4 };
 const LABEL: Record<Bucket, string> = { strong: 'Strong', average: 'Average', weak: 'Weak', learning: 'Just started', unseen: 'Not started' };
@@ -9,7 +10,7 @@ const LABEL: Record<Bucket, string> = { strong: 'Strong', average: 'Average', we
 export default function Heatmap() {
   const h = useAsync(() => api.heatmap(), []);
   if (h.error) return <p className="err">{h.error}</p>;
-  if (!h.data) return <p className="muted">Loading…</p>;
+  if (!h.data) return <Loading />;
   const started = h.data.subjects.filter((s) => s.topics.length > 0);
   return (
     <>

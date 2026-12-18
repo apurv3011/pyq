@@ -11,6 +11,7 @@ import { Badge, badgeLook, levelLook, LEVEL_NAMES } from '../lib/Badge';
 import { BadgeShareSheet, NewBadgePopup, ShareButton, type BadgeShareInfo } from '../lib/BadgeShare';
 import { svgIn } from '../lib/shareCards';
 import type { Activity, Profile, RecentItem, SkillRow, Summary } from '../types';
+import { Loading } from '../lib/Shimmer';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 
@@ -223,7 +224,7 @@ export default function ProfilePage() {
   const { user, logout } = useAuth();
   if (prof.error) return <p className="err">{prof.error}</p>;
   const p = prof.data, s = sum.data, a = act.data;
-  if (!p) return <p className="muted">Loading…</p>;
+  if (!p) return <Loading />;
   const next = s?.level.next;
   const earned = s?.badges.filter((b) => b.earned) ?? [];
   const shareFrom = (e: React.MouseEvent<HTMLElement>, info: Omit<BadgeShareInfo, 'svg'>) =>
@@ -308,7 +309,7 @@ export default function ProfilePage() {
       <main className="main pmain">
         <div className="top-cards">
           <div className="pcard solved">
-            {s ? <Ring s={s} /> : <p className="muted">Loading…</p>}
+            {s ? <Ring s={s} /> : <Loading />}
             <div className="sub-wrap">
               <More items={[...(s?.bySubject ?? [])].filter((x) => x.total > 0).sort((a, b) => b.solved - a.solved)} limit={4} noun="subjects">
                 {(vis) => (
@@ -330,7 +331,7 @@ export default function ProfilePage() {
                   : <small className="muted">Top level reached</small>}
                 <ShareButton label="Share level" onClick={(e) => shareFrom(e, { kind: 'level', name: s.level.name, description: next ? `Level ${Math.max(1, LEVEL_NAMES.indexOf(s.level.name) + 1)} of ${LEVEL_NAMES.length}` : 'The top level' })} />
               </>
-            ) : <p className="muted">Loading…</p>}
+            ) : <Loading />}
           </div>
         </div>
         {s && earned.length > 0 && (
