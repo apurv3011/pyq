@@ -117,7 +117,7 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
       if (s && s.expires_at > nowSql()) { req.uid = s.user_id; req.tokenHash = sha(tok); }
     }
     if (!req.uid && singleUser) req.uid = 1;
-    const open = req.path === '/health' || req.path.startsWith('/auth/');
+    const open = req.path === '/health' || req.path.startsWith('/auth/') || req.path.startsWith('/public/');
     if (!open && !req.uid) return res.status(401).json({ error: 'not_logged_in' });
     next();
   });

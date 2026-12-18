@@ -7,6 +7,7 @@ const SITE_URL = (process.env.SITE_URL || 'https://pyq-flax.vercel.app').replace
 /** pages anyone can open without logging in: the ones search engines should know about */
 const PUBLIC_PAGES = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
+  { path: '/pyq', priority: '0.9', changefreq: 'weekly' },
   { path: '/signup', priority: '0.8', changefreq: 'monthly' },
   { path: '/login', priority: '0.5', changefreq: 'monthly' },
 ];
@@ -21,7 +22,9 @@ function seo(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',
-        source: ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'),
+        // sitemap.xml: the pages below; the other two are made by the server from the question bank
+        source: ['User-agent: *', 'Allow: /', 'Disallow: /api/', '',
+          `Sitemap: ${SITE_URL}/sitemap.xml`, `Sitemap: ${SITE_URL}/sitemap-topics.xml`, `Sitemap: ${SITE_URL}/sitemap-questions.xml`, ''].join('\n'),
       });
       const today = new Date().toISOString().slice(0, 10);
       this.emitFile({

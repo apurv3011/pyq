@@ -9,6 +9,7 @@ import { mountQuiz } from './quiz.js';
 import { mountPaper } from './paper.js';
 import { mountForum, adminList } from './forum.js';
 import { mountFriends } from './friends.js';
+import { mountPublic, seoPage, fillIndex, siteOf } from './public.js';
 import { examIndex, examCounts, examYears, sourceFilter } from './exams.js';
 
 const KINDS = ['plain', 'match', 'statements', 'order', 'pairs', 'pairopts', 'assertion'];
@@ -220,6 +221,7 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
   mountPaper(app, db);
   mountForum(app, db, { admins: adminList(config.forumAdmins) });
   mountFriends(app, db, quiz);
+  const pub = mountPublic(app, db);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown endpoint' }));
 
@@ -233,10 +235,24 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
         res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(file) ? IMMUTABLE : 'public, max-age=86400');
       },
     }));
-    app.use((req, res, next) => {
+    app.use(async (req, res, next) => {
       if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(webDist, 'index.html'));
+      try {
+        // public question and browse pages go out with their own title, description and content filled in,
+        // so search engines and link previews see them without running the app
+        const page = await seoPage(pub, req.path, req.query, siteOf(req));
+        if (!page) {
+          res.setHeader('Cache-Control', 'no-cache');
+          return res.sendFile(path.join(webDist, 'index.html'));
+        }
+        const index = fs.readFileSync(path.join(webDist, 'index.html'), 'utf8');   // a few KB; read each time so a rebuild is picked up
+        if (page.notFound) {
+          res.status(404).setHeader('Cache-Control', 'no-cache');
+          return res.type('html').send(index.replace('</head>', '<meta name="robots" content="noindex" />\n</head>'));
+        }
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
+        res.type('html').send(fillIndex(index, page));
+      } catch (e) { next(e); }
     });
   }
 

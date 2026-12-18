@@ -146,3 +146,21 @@ export interface Challenge {
   id: number; title: string; total: number; negative: boolean; createdAt: string; from: Person; mine: boolean;
   myStatus: ChallengePlayer['status']; myQuizId: number | null; declined: boolean; revealed: boolean; players: ChallengePlayer[];
 }
+
+/* ---------- public (logged-out) pages ---------- */
+export interface PublicLink { id: number; stem: string; path: string }
+export interface PublicQuestion {
+  question: Question & { subjectName: string };
+  path: string; subjectCount: number; topicPath: string | null;
+  prev: PublicLink | null; next: PublicLink | null; related: PublicLink[];
+}
+export interface PublicSubject { slug: string; name: string; count: number }
+export interface PublicSubjectDetail {
+  subject: PublicSubject;
+  topics: { id: number; group: string; name: string; count: number; path: string }[];
+}
+export interface PublicTopic {
+  subject: { slug: string; name: string }; topic: { id: number; name: string };
+  path: string; page: number; pages: number; total: number;
+  questions: (PublicLink & { source: string })[];
+}

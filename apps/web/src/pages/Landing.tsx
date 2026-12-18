@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Brand } from '../lib/Brand';
 import { Icon } from '../lib/Icons';
 import { Badge, badgeLook } from '../lib/Badge';
-import { useTheme } from '../lib/theme';
-import '../landing.css';
+import { PublicLayout } from '../lib/PublicLayout';
 
 /** the public home page: what logged-out visitors (and search engines) see at "/" */
 
@@ -22,15 +20,6 @@ const STEPS: [string, string][] = [
   ['Pick your exam and subjects', 'Practise UPPCS, BPSC or any subject across all exams.'],
   ['Practise and revise', 'Answer, read explanations, and let the app bring your mistakes back.'],
 ];
-
-function ThemeToggle() {
-  const [t, set] = useTheme();
-  return (
-    <button className="theme-btn icon" onClick={() => set(t === 'dark' ? 'light' : 'dark')} aria-label={t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-      <Icon name={t === 'dark' ? 'sun' : 'moon'} size={18} />
-    </button>
-  );
-}
 
 /** a sample question that can be answered right here, to show what practice feels like */
 function SampleQuestion() {
@@ -70,16 +59,7 @@ export default function Landing() {
   const qs = count ? count.toLocaleString('en-IN') : 'Thousands of';
 
   return (
-    <div className="ld">
-      <header className="ld-nav">
-        <Brand />
-        <nav>
-          <ThemeToggle />
-          <Link className="m-btn ghost" to="/login">Log in</Link>
-          <Link className="m-btn" to="/signup">Sign up free</Link>
-        </nav>
-      </header>
-
+    <PublicLayout>
       <main>
         <section className="ld-hero">
           <div className="ld-hero-text">
@@ -91,7 +71,7 @@ export default function Landing() {
             </p>
             <div className="ld-cta">
               <Link className="m-btn ld-big" to="/signup">Start practising — it’s free</Link>
-              <Link className="m-btn ghost ld-big" to="/login">I have an account</Link>
+              <Link className="m-btn ghost ld-big" to="/pyq">Browse questions</Link>
             </div>
             <ul className="ld-stats">
               <li><b>{count ? count.toLocaleString('en-IN') : '20,000+'}</b><span>questions</span></li>
@@ -118,6 +98,7 @@ export default function Landing() {
         <section className="ld-sec">
           <h2>Subjects covered</h2>
           <div className="ld-subjects">{SUBJECTS.map((s) => <span key={s}>{s}</span>)}</div>
+          <p className="ld-note"><Link to="/pyq">Browse every question by subject and topic →</Link></p>
           <p className="ld-note">Plus a Resources section with the standard books, NCERTs and official sources for each subject.</p>
         </section>
 
@@ -144,11 +125,6 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="ld-foot">
-        <Brand />
-        <span className="muted">Previous-year questions for UPPCS, BPSC and other State PCS exams.</span>
-        <nav><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link></nav>
-      </footer>
-    </div>
+    </PublicLayout>
   );
 }
