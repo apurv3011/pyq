@@ -1,5 +1,6 @@
 import type { ForumCategory, ForumModQueue, ForumPost, ForumReaction, ForumThread, ForumThreadFull, PublicProfile, Role } from './types';
 import type { AuthUser, AnswerFeedback, ExamInfo, HeatSubject, HomeData, NotebookItem, Paper, PaperRequest, Preview, QuizFull, QuizResult, QuizSummary, Activity, Profile, Question, RecentItem, Stats, Subject, SubjectDetail, Summary } from './types';
+import type { PublicQuestion, PublicSubject, PublicSubjectDetail, PublicTopic } from './types';
 import type { Challenge, Compare, FriendLists, LeaderRow, Period, Person } from './types';
 
 const tz = () => -new Date().getTimezoneOffset(); // minutes east of UTC, so streaks follow your local day
@@ -24,6 +25,11 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // pages anyone can open, logged in or not
+  publicQuestion: (id: number) => req<PublicQuestion>(`/public/q/${id}`),
+  publicSubjects: () => req<PublicSubject[]>('/public/subjects'),
+  publicSubject: (slug: string) => req<PublicSubjectDetail>(`/public/subjects/${encodeURIComponent(slug)}`),
+  publicTopic: (slug: string, id: number, page = 1) => req<PublicTopic>(`/public/subjects/${encodeURIComponent(slug)}/topics/${id}?page=${page}`),
   subjects: () => req<Subject[]>('/subjects'),
   subject: (slug: string, p: { exam?: string; stage?: string; year?: string } = {}) => {
     const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]).toString();

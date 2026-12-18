@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { lazy, Suspense, useState } from 'react';
 import Home from './pages/Home';
 const Subjects = lazy(() => import('./pages/Subjects'));
@@ -22,6 +22,8 @@ const Constitution = lazy(() => import('./pages/Constitution'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const Landing = lazy(() => import('./pages/Landing'));
+const PublicQuestion = lazy(() => import('./pages/PublicQuestion'));
+const PublicBrowse = lazy(() => import('./pages/PublicBrowse'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
 const Verify = lazy(() => import('./pages/auth/Verify'));
 const Welcome = lazy(() => import('./pages/auth/Welcome'));
@@ -119,6 +121,18 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 const AUTH_PATHS = ['/login', '/signup', '/forgot'];
+/** question and browse pages anyone can open (also served pre-filled to search engines) */
+const isPublic = (p: string) => /^\/(q\/\d|pyq(\/|$))/.test(p);
+
+/** a signed-in user opening a public page goes to the same place inside the app */
+function PublicToApp() {
+  const { id, subject, topic } = useParams();
+  const qid = parseInt(id ?? '');
+  if (Number.isInteger(qid)) return <Navigate to={`/practice?id=${qid}`} replace />;
+  const tid = parseInt(topic ?? '');
+  if (subject && Number.isInteger(tid)) return <Navigate to={`/practice?subject=${subject}&topic=${tid}`} replace />;
+  return <Navigate to={subject ? `/s/${subject}` : '/subjects'} replace />;
+}
 const STANDALONE = ['/welcome', '/verify'];
 
 function Gate() {
@@ -128,6 +142,17 @@ function Gate() {
   if (!user) {
     // the public home page, for visitors and search engines
     if (loc.pathname === '/') return <Landing />;
+    if (isPublic(loc.pathname)) {
+      return (
+        <Routes>
+          <Route path="/q/:id" element={<PublicQuestion />} />
+          <Route path="/pyq" element={<PublicBrowse />} />
+          <Route path="/pyq/:subject" element={<PublicBrowse />} />
+          <Route path="/pyq/:subject/:topic" element={<PublicBrowse />} />
+          <Route path="*" element={<Navigate to="/pyq" replace />} />
+        </Routes>
+      );
+    }
     if (AUTH_PATHS.includes(loc.pathname)) {
       return <Routes><Route path="/login" element={<Login />} /><Route path="/signup" element={<Signup />} /><Route path="/forgot" element={<Forgot />} /></Routes>;
     }
@@ -145,6 +170,10 @@ function Gate() {
           <Route path="/" element={<Home />} />
           <Route path="/subjects" element={<Subjects />} />
           <Route path="/s/:slug" element={<SubjectPage />} />
+          <Route path="/q/:id" element={<PublicToApp />} />
+          <Route path="/pyq" element={<PublicToApp />} />
+          <Route path="/pyq/:subject" element={<PublicToApp />} />
+          <Route path="/pyq/:subject/:topic" element={<PublicToApp />} />
           <Route path="/resources" element={<Resources />} />
           <Route path="/resources/constitution/:view?/:id?" element={<Constitution />} />
           <Route path="/resources/:slug" element={<Resources />} />
