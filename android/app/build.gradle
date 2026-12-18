@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+def siteHost = providers.gradleProperty('siteHost').get()
+def env = { String k -> System.getenv(k) ?: '' }
+
+android {
+    namespace = 'com.questionhour.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'com.questionhour.app'
+        minSdk = 24   // Android 7.0, what the TWA library needs
+        targetSdk = 36
+        versionCode = providers.gradleProperty('versionCode').get() as int
+        versionName = providers.gradleProperty('versionName').get()
+
+        manifestPlaceholders = [siteHost: siteHost, launchUrl: "https://${siteHost}/".toString()]
+        resValue 'string', 'app_name', 'QuestionHour'
+        // lets the app vouch for the site; the site's /.well-known/assetlinks.json vouches back for the app
+        resValue 'string', 'asset_statements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${siteHost}\\\"}}]".toString()
+    }
+
+    // Release signing comes from environment variables, so the key never lives in the repository:
+    // KEYSTORE_FILE (path), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+    signingConfigs {
+        release {
+            if (env('KEYSTORE_FILE')) {
+                storeFile = file(env('KEYSTORE_FILE'))
+                storePassword = env('KEYSTORE_PASSWORD')
+                keyAlias = env('KEY_ALIAS')
+                keyPassword = env('KEY_PASSWORD') ?: env('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (env('KEYSTORE_FILE')) signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
