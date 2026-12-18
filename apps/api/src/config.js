@@ -16,7 +16,11 @@ export const config = {
   smtpPass: process.env.SMTP_PASS || '',                    // for Gmail, a 16-character app password
   exposeDevCodes: process.env.DEV_CODES === '1' ? true : process.env.DEV_CODES === '0' ? false : undefined,   // default: on in development without SMTP, off in production
   mailFrom: process.env.SMTP_USER || '',                    // defaults to SMTP_USER
-  forumAdmins: process.env.FORUM_ADMINS || '',              // comma-separated emails of forum admins (the email must be verified)
+  forumAdmins: process.env.FORUM_ADMINS || '',
+  // Play Store app (Trusted Web Activity): its package name and the SHA-256 fingerprints of its signing keys
+  // (Play Console → Test and release → App integrity → App signing key certificate), comma-separated
+  androidPackage: process.env.ANDROID_PACKAGE || 'com.questionhour.app',
+  androidCertSha256: process.env.ANDROID_CERT_SHA256 || '',              // comma-separated emails of forum admins (the email must be verified)
 };
 
 export const dbTarget = () => config.databaseUrl || config.dbPath;

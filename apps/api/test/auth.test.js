@@ -213,3 +213,27 @@ test('dev mode can hand the code back to the browser (for local testing without 
   const b = await r.json();
   assert.match(b.verify.devCode, /^\d{6}$/); assert.equal(b.verify.devCode, mails.at(-1).text.match(/\b(\d{6})\b/)[1]); s2.close();
 });
+
+test('delete account removes the user, their data and their sessions', async () => {
+  const c = jar();
+  const s = await signup({ name: 'Leaving', identifier: 'leaving@example.com', password: 'Prelims2027' }, c);
+  assert.equal(s.status, 201);
+  const uid = s.body.user.id;
+  await db.prepare('INSERT INTO attempts (user_id, question_id, selected, is_correct) VALUES (?,1,0,1)').run(uid);
+  await db.prepare('INSERT INTO bookmarks (user_id, question_id) VALUES (?,1)').run(uid);
+  await db.prepare("INSERT INTO notes (user_id, question_id, body) VALUES (?,1,'n')").run(uid);
+  await db.prepare('INSERT INTO follows (follower_id, followee_id) VALUES (?,1)').run(uid);
+  const other = jar(); await call('/api/auth/login', { method: 'POST', cookies: other, body: { identifier: 'leaving@example.com', password: 'Prelims2027' } });
+
+  assert.equal((await call('/api/auth/delete-account', { method: 'POST', cookies: c, body: { password: 'Prelims2027' } })).status, 400);   // no DELETE typed
+  assert.equal((await call('/api/auth/delete-account', { method: 'POST', cookies: c, body: { password: 'wrong-one-123', confirm: 'DELETE' } })).status, 401);
+  assert.equal((await call('/api/auth/delete-account', { method: 'POST', body: { confirm: 'DELETE' } })).status, 401);                  // not logged in
+  const ok = await call('/api/auth/delete-account', { method: 'POST', cookies: c, body: { password: 'Prelims2027', confirm: 'DELETE' } });
+  assert.equal(ok.status, 200);
+
+  assert.equal((await call('/api/auth/me', { cookies: other })).body.user ?? null, null);   // signed out on every device
+  for (const t of ['users WHERE id', 'attempts WHERE user_id', 'bookmarks WHERE user_id', 'notes WHERE user_id', 'sessions WHERE user_id', 'follows WHERE follower_id'])
+    assert.equal((await db.prepare(`SELECT COUNT(*) n FROM ${t} = ?`).get(uid)).n, 0, t);
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { identifier: 'leaving@example.com', password: 'Prelims2027' } })).status, 401);
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM attempts WHERE user_id = 1').get()).n, 1);   // other people's data stays
+});

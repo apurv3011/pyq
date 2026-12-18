@@ -59,7 +59,7 @@ export default function Signup() {
           help={mobile ? 'Mobile sign-up works now. Codes by SMS are not available yet, so verification applies to email only.' : who.includes('@') ? 'We will send a 6-digit code to verify this address.' : undefined} />
         <PasswordField value={pw} onChange={setPw} autoComplete="new-password" meter error={fe.pw} />
         <div className="arow">
-          <label className="achk"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> I agree to the Terms and Privacy Policy</label>
+          <label className="achk"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> I agree to the <Link to="/terms" target="_blank">Terms</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link></label>
         </div>
         {fe.terms && <p className="ahelp bad" role="alert">{fe.terms}</p>}
         <button className="abtn" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>

@@ -113,3 +113,17 @@ test('other pages still get the plain app page', async () => {
   assert.match(h, /fallback/);
   assert.match(h, /<title>QuestionHour – home<\/title>/);
 });
+
+test('assetlinks.json lists the Play app fingerprints from config, and is empty without them', async () => {
+  const fp = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0')).join(':');
+  for (const [prints, want] of [['', 0], ['nonsense', 0], [`${fp}, ${fp.toUpperCase()}`, 2]]) {
+    const db = await newDb(); await migrate(db);
+    const srv = createApp(db, { config: { androidCertSha256: prints } }).listen(0);
+    const r = await fetch(`http://localhost:${srv.address().port}/.well-known/assetlinks.json`);
+    const body = await r.json();
+    srv.close();
+    assert.equal(r.status, 200);
+    assert.equal(body.length ? body[0].target.sha256_cert_fingerprints.length : 0, want);
+    if (want) { assert.equal(body[0].target.package_name, 'com.questionhour.app'); assert.equal(body[0].target.sha256_cert_fingerprints[0], fp.toUpperCase()); }
+  }
+});

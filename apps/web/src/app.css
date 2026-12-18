@@ -2574,3 +2574,6 @@ p.shw, div.shw { display: block; }
 .loading { color: var(--ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .shw > span { animation: none; color: inherit; } .loading { color: var(--ink-soft); } }
 .sh-img .loading { color: #e8f3ef; }
+.legal-links { margin-top: 14px; font-size: 13px; }
+.legal-links a { color: inherit; }
+.legal-links .danger-link { color: var(--bad); }

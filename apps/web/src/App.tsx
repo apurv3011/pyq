@@ -22,6 +22,9 @@ const Constitution = lazy(() => import('./pages/Constitution'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const Landing = lazy(() => import('./pages/Landing'));
+const Privacy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import('./pages/Legal').then((m) => ({ default: m.Terms })));
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount'));
 const PublicQuestion = lazy(() => import('./pages/PublicQuestion'));
 const PublicBrowse = lazy(() => import('./pages/PublicBrowse'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
@@ -135,11 +138,21 @@ function PublicToApp() {
   return <Navigate to={subject ? `/s/${subject}` : '/subjects'} replace />;
 }
 const STANDALONE = ['/welcome', '/verify'];
+/** pages anyone can open, signed in or not: the Play Store links to them */
+const OPEN_PAGES = ['/privacy', '/terms', '/delete-account'];
 
 function Gate() {
   const { user } = useAuth();
   const loc = useLocation();
   if (user === undefined) return <div className="splash"><Brand /><Loading /></div>;
+  if (OPEN_PAGES.includes(loc.pathname)) {
+    // the same tree signed in or out, so the delete page keeps its "done" message after signing out
+    return (
+      <Suspense fallback={<div className="splash"><Brand /><Loading /></div>}>
+        <Routes><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="/delete-account" element={<DeleteAccount />} /></Routes>
+      </Suspense>
+    );
+  }
   if (!user) {
     // the public home page, for visitors and search engines
     if (loc.pathname === '/') return <Landing />;

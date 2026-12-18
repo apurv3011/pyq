@@ -225,6 +225,16 @@ export function createApp(db, { webDist, singleUser = false, config = {}, mailer
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'unknown endpoint' }));
 
+  // Digital Asset Links: proves the Play Store app belongs to this site, so it opens full screen with no address bar
+  app.get('/.well-known/assetlinks.json', (_req, res) => {
+    const prints = String(config.androidCertSha256 ?? '').split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.json(prints.length ? [{
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: config.androidPackage || 'com.questionhour.app', sha256_cert_fingerprints: prints },
+    }] : []);
+  });
+
   // production: the same process serves the built frontend
   if (webDist && fs.existsSync(path.join(webDist, 'index.html'))) {
     // built files are named after their content, so a browser or CDN can keep them for a year;

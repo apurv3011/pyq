@@ -305,6 +305,31 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
     } catch (e) { next(e); }
   });
 
+  /**
+   * Delete my account and everything stored with it. Asks for the password when the account has one;
+   * a Google-only account confirms by typing DELETE. The Play Store requires this.
+   */
+  app.post('/api/auth/delete-account', async (req, res, next) => {
+    try {
+      if (!req.uid) return bad(res, 401, 'not_logged_in', 'Not logged in.');
+      if (singleUser) return bad(res, 400, 'single_user', 'This server runs without accounts.');
+      const user = await q('SELECT * FROM users WHERE id = ?').get(req.uid);
+      if (!user) return bad(res, 404, 'not_found', 'Account not found.');
+      const { password, confirm } = req.body ?? {};
+      if (confirm !== 'DELETE') return bad(res, 400, 'confirm', 'Type DELETE to confirm.');
+      if (user.password_hash) {
+        const key = `delete:${user.id}`;
+        const wait = throttle.check(key);
+        if (wait) return bad(res, 429, 'too_many_attempts', `Too many attempts. Try again in ${wait} minute${wait === 1 ? '' : 's'}.`);
+        if (typeof password !== 'string' || !(await checkPassword(password, user.password_hash))) { throttle.fail(key); return bad(res, 401, 'wrong_password', 'That password is not right.'); }
+        throttle.clear(key);
+      }
+      await deleteUser(db, user.id);
+      clearSessionCookie(req, res);
+      res.json({ ok: true });
+    } catch (e) { next(e); }
+  });
+
   app.post('/api/auth/google', async (req, res, next) => {
     try {
       if (!config.googleClientId) return bad(res, 503, 'google_not_configured', 'Google sign-in is not set up on this server.');
@@ -330,5 +355,13 @@ export function mountAuth(app, db, { singleUser = false, config = {}, mailer = c
       await login(req, res, user.id, req.body?.remember !== false);
       res.json({ user: shape(user), isNew });
     } catch (e) { next(e); }
+  });
+}
+
+/** every row that belongs to a user, then the user. Tables created with ON DELETE CASCADE follow on their own. */
+export async function deleteUser(db, uid) {
+  await db.tx(async () => {
+    for (const t of ['attempts', 'notes', 'bookmarks', 'skips', 'quiz_sessions']) await db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(uid);
+    await db.prepare('DELETE FROM users WHERE id = ?').run(uid);
   });
 }

@@ -54,6 +54,7 @@ export const api = {
   recent: (tab: string) => req<RecentItem[]>(`/profile/recent?tab=${tab}`),
   authConfig: () => req<{ googleClientId: string | null; emailConfigured: boolean; smsConfigured: boolean }>('/auth/config'),
   me: () => req<{ user: AuthUser }>('/auth/me'),
+  deleteAccount: (b: { password?: string; confirm: string }) => req<{ ok: boolean }>('/auth/delete-account', { method: 'POST', body: JSON.stringify(b) }),
   login: (b: { identifier: string; password: string; remember: boolean }) => req<{ user: AuthUser }>('/auth/login', { method: 'POST', body: JSON.stringify(b) }),
   signup: (b: { name: string; identifier: string; password: string; acceptTerms: boolean }) =>
     req<{ user: AuthUser; isNew: boolean; verify: { sent: boolean; channel?: string; reason?: string; devCode?: string } }>('/auth/signup', { method: 'POST', body: JSON.stringify(b) }),

@@ -296,6 +296,7 @@ export default function ProfilePage() {
               <li><span>Sign-in</span><b>{[user?.hasPassword && 'Password', user?.google && 'Google'].filter(Boolean).join(' + ')}</b></li>
             </ul>
             <button className="btn" onClick={logout}>Sign out</button>
+            <p className="legal-links muted"><Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link> · <Link to="/delete-account" className="danger-link">Delete account</Link></p>
             {/* on desktop the theme switch sits next to the logo in the sidebar */}
             <div className="only-mobile">
               <h3 className="sec">Appearance</h3>
