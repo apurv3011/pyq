@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { ExamPicker, examFromParams, putExam } from '../lib/ExamPicker';
+import { Loading } from '../lib/Shimmer';
 
 const KIND_LABEL: Record<string, string> = {
   plain: 'Direct', match: 'Match the following', statements: 'Statements', order: 'Arrange / chronology',
@@ -21,7 +22,7 @@ export default function SubjectPage() {
   const [shuffle, setShuffle] = useState(true);
 
   if (d.error) return <p className="err">{d.error}</p>;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
 
   const go = (topic?: number) => {
     const p = new URLSearchParams({ subject: slug });

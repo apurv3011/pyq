@@ -5,6 +5,7 @@ import { useAsync } from '../lib/useAsync';
 import { PublicLayout } from '../lib/PublicLayout';
 import { OptionBody, Resolved, Stem } from '../lib/QView';
 import { Sources } from '../lib/Sources';
+import { Loading } from '../lib/Shimmer';
 
 const LETTERS = 'ABCDE';
 
@@ -27,7 +28,7 @@ export default function PublicQuestion() {
   if (!Number.isInteger(id) || d.error) {
     return <PublicLayout><main className="pq"><h1>Question not found</h1><p className="muted">It may have been removed. <Link to="/pyq">Browse all questions</Link></p></main></PublicLayout>;
   }
-  if (!d.data) return <PublicLayout><main className="pq"><p className="muted">Loading…</p></main></PublicLayout>;
+  if (!d.data) return <PublicLayout><main className="pq"><Loading /></main></PublicLayout>;
   const { question: q, related, prev, next, topicPath, subjectCount } = d.data;
   const right = new Set([q.answer, ...q.accepted].filter((x): x is number => x != null));
   const done = shown || picked != null;

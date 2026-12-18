@@ -5,6 +5,7 @@ import type { ForumAuthor, ForumPost, ForumReaction, Role } from '../types';
 import { ago } from './time';
 import { avatarSrc } from './avatar';
 import { useAsync } from './useAsync';
+import { Loading } from './Shimmer';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 export const errText = (e: unknown) => (e instanceof ApiError ? e.friendly : String((e as Error)?.message ?? e));
@@ -275,7 +276,7 @@ export function QuestionDiscussion({ qid }: { qid: number }) {
       )}
       {open && (
         <>
-          {d.loading && !d.data && <p className="muted">Loading…</p>}
+          {d.loading && !d.data && <Loading />}
           {d.error && <p className="err">{d.error}</p>}
           {posts.map((p) => <PostItem key={p.id} p={p} role={role} onChange={() => setRev((x) => x + 1)} locked={d.data?.thread?.locked} />)}
           {d.data?.thread?.locked && !isMod(role)

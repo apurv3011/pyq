@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { ago } from '../lib/time';
 import { PlayerRow, statusText, usePlay } from './Friends';
+import { Loading } from '../lib/Shimmer';
 
 /** one challenge: who's in, who finished, and the ranking once you have finished yours */
 export default function ChallengePage() {
@@ -10,7 +11,7 @@ export default function ChallengePage() {
   const c = useAsync(() => api.challenges.get(id), [id]);
   const play = usePlay();
   if (c.error) return <div className="f-page"><Link to="/friends?tab=challenges" className="back">← Challenges</Link><p className="err">{c.error}</p></div>;
-  if (!c.data) return <p className="muted">Loading…</p>;
+  if (!c.data) return <Loading />;
   const ch = c.data;
   // finished people first by rank, then the rest
   const players = [...ch.players].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || +(b.status === 'finished') - +(a.status === 'finished'));

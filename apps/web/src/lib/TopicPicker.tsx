@@ -1,5 +1,6 @@
 import { api } from '../api';
 import { useAsync } from './useAsync';
+import { Loading } from './Shimmer';
 
 /** one subject's topics as a collapsible checklist; nothing ticked means "all topics of this subject" */
 export function TopicPicker({ slug, selected, onToggle, onClear, open }: {
@@ -7,7 +8,7 @@ export function TopicPicker({ slug, selected, onToggle, onClear, open }: {
 }) {
   const d = useAsync(() => api.subject(slug), [slug]);
   if (d.error) return <p className="err">{d.error}</p>;
-  if (!d.data) return <p className="muted">Loading topics…</p>;
+  if (!d.data) return <Loading text="Loading topics…" />;
   const { subject, topics } = d.data;
   return (
     <details className="paper-topics" open={open}>

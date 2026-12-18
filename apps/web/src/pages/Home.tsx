@@ -6,6 +6,7 @@ import { Icon } from '../lib/Icons';
 import { Avatar } from '../lib/Forum';
 import { ago } from '../lib/time';
 import type { LeaderRow } from '../types';
+import { Loading } from '../lib/Shimmer';
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
@@ -23,7 +24,7 @@ export default function Home() {
   const [q, setQ] = useState('');
   const nav = useNavigate();
   if (d.error) return <p className="err">Could not load: {d.error}</p>;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
   const h = d.data;
   const qs = subject ? `?subject=${subject}` : '';
   const max = Math.max(1, ...h.daily.map((x) => x.count));
@@ -150,7 +151,7 @@ export default function Home() {
             <Link className="m-link" to="/forum">Open forum</Link>
           </div>
           {forum.error && <p className="muted m-empty">The forum could not be loaded.</p>}
-          {!forum.error && !forum.data && <p className="muted m-empty">Loading…</p>}
+          {!forum.error && !forum.data && <Loading className="m-empty" />}
           {forum.data && forum.data.items.length === 0 && (
             <div className="h-empty-cta">
               <p className="muted m-empty">No discussions yet. Ask a doubt or share how you prepare.</p>
@@ -214,7 +215,7 @@ function FriendsCard() {
         <Link to="/friends?tab=challenges" className="h-challenge"><Icon name="trophy" size={18} />{waiting === 1 ? 'A challenge is waiting for you' : `${waiting} challenges are waiting for you`}<span aria-hidden>→</span></Link>
       )}
       {b.error && <p className="muted m-empty">Could not load your friends.</p>}
-      {!b.data && !b.error && <p className="muted m-empty">Loading…</p>}
+      {!b.data && !b.error && <Loading className="m-empty" />}
       {b.data && rows.length <= 1 && (
         <div className="h-empty-cta">
           <p className="muted m-empty">Follow people you prepare with to compare progress and send challenges.</p>

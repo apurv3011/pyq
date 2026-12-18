@@ -6,6 +6,7 @@ import { useAsync } from '../lib/useAsync';
 import { useAuth } from '../lib/auth';
 import { EmojiButton, errText, isMod, parseTagInput } from '../lib/Forum';
 import { ago } from '../lib/time';
+import { Loading } from '../lib/Shimmer';
 
 const SORTS = [['latest', 'Latest'], ['top', 'Top'], ['new', 'New']] as const;
 
@@ -91,7 +92,7 @@ export default function Forum() {
       </div>
 
       {err && <p className="err">{err}</p>}
-      {loading && !items.length ? <p className="muted">Loading…</p> : !items.length ? (
+      {loading && !items.length ? <Loading /> : !items.length ? (
         <div className="f-empty">
           <p>{search ? `No threads match “${search}”.` : tag ? `No threads tagged #${tag} yet.` : 'No threads here yet.'}</p>
           {!search && <button className="m-btn ghost" onClick={() => setComposing(category && category !== 'question' ? category : 'doubts')}>Start the first one</button>}

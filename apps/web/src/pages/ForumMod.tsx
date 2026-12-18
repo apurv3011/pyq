@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { Avatar, errText, PostBody, Who } from '../lib/Forum';
+import { Loading } from '../lib/Shimmer';
 
 export default function ForumMod() {
   const [rev, setRev] = useState(0);
@@ -15,7 +16,7 @@ export default function ForumMod() {
   };
 
   if (d.error) return <div className="f-page"><Link to="/forum" className="back">← Forum</Link><p className="err">{d.error}</p></div>;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
   const { reports, disputes, moderators, viewer } = d.data;
 
   return (

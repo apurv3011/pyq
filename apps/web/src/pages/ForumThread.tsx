@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { Composer, errText, isMod, parseTagInput, PostItem } from '../lib/Forum';
 import { CAT } from './Forum';
+import { Loading } from '../lib/Shimmer';
 
 export default function ForumThread() {
   const id = Number(useParams().id);
@@ -18,7 +19,7 @@ export default function ForumThread() {
   const back = () => (window.history.length > 1 ? nav(-1) : nav('/forum'));
 
   if (d.error) return <div className="f-page"><Link to="/forum" className="back">← Forum</Link><p className="err">{d.error}</p></div>;
-  if (!d.data) return <p className="muted">Loading…</p>;
+  if (!d.data) return <Loading />;
   const { thread: t, posts, question, viewer } = d.data;
   const mod = isMod(viewer.role);
   const mine = posts[0]?.mine && !t.questionId;

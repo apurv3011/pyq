@@ -8,6 +8,7 @@ import { ExamPicker, examFromParams, type ExamChoice } from '../lib/ExamPicker';
 import { useAsync } from '../lib/useAsync';
 import { QuestionDiscussion } from '../lib/Forum';
 import PracticeSetup from './PracticeSetup';
+import { Loading } from '../lib/Shimmer';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const PAGE = 50;
@@ -114,7 +115,7 @@ function PracticeSession() {
   }, [choose, reveal, go]);
 
   if (err) return <p className="err">{err}</p>;
-  if (loading) return <>{examBar}<p className="muted">Loading questions…</p></>;
+  if (loading) return <>{examBar}<Loading text="Loading questions…" /></>;
   if (!q) return <>{examBar}<p>No questions match these filters. <Link to={count ? '/practice' : '/subjects'}>{count ? 'Change your choices' : 'Back to subjects'}</Link></p></>;
 
   const isShown = !!shown[q.id];

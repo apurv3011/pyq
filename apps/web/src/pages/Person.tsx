@@ -6,6 +6,7 @@ import { FollowButton, PERIODS } from './Friends';
 import { useAsync } from '../lib/useAsync';
 import { Avatar } from '../lib/Forum';
 import { ago } from '../lib/time';
+import { Loading } from '../lib/Shimmer';
 
 /** someone's public page: name, @username, bio, practice stats (side by side with yours) and forum activity. Never the email. */
 export default function Person() {
@@ -15,7 +16,7 @@ export default function Person() {
   const [period, setPeriod] = useState<Period>('all');
   const cmp = useAsync(() => api.friends.compare(username, period), [username, period]);
   if (p.error) return <div className="f-page"><Link to="/forum" className="back">← Forum</Link><p className="err">{p.error}</p></div>;
-  if (!p.data) return <p className="muted">Loading…</p>;
+  if (!p.data) return <Loading />;
   const u = p.data;
   const joined = new Date(u.joinedAt.replace(' ', 'T') + 'Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
   return (

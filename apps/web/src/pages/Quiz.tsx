@@ -11,7 +11,12 @@ import { withReplace } from '../lib/startQuiz';
 import { useHideChrome } from '../lib/chrome';
 import { BrandMark } from '../lib/Icons';
 import { clock, mmss } from '../lib/time';
-import type { AnswerFeedback, QuizFull } from '../types';
+import { useAuth } from '../lib/auth';
+import { ShareSheet } from '../lib/ShareSheet';
+import { NewBadgePopup } from '../lib/BadgeShare';
+import { quizCardImage } from '../lib/shareCards';
+import type { AnswerFeedback, QuizFull, Summary } from '../types';
+import { Loading } from '../lib/Shimmer';
 
 const L = ['A', 'B', 'C', 'D', 'E'];
 
@@ -110,7 +115,7 @@ export default function QuizPage() {
   };
 
   if (err) return <p className="err">{err} <Link to="/">Back to Overview</Link></p>;
-  if (!quiz || !q) return <p className="muted">Loading quiz…</p>;
+  if (!quiz || !q) return <Loading text="Loading quiz…" />;
 
   // =========================================================== results
   if (quiz.status !== 'active') return <Results quiz={quiz} smart={smart} />;
@@ -213,6 +218,14 @@ function Results({ quiz, smart }: { quiz: QuizFull; smart: () => void }) {
   const r = quiz.result;
   const exam = quiz.mode === 'exam';
   const fix = r ? r.wrong + r.skipped : 0;
+  const { user } = useAuth();
+  const [sharing, setSharing] = useState(false);
+  const done = quiz.status === 'finished' && !!r;
+  const [summary, setSummary] = useState<Summary | null>(null);
+  useEffect(() => { if (done) api.summary().then(setSummary, () => {}); }, [done]);
+  const subjects = [...new Set(quiz.questions.map((q) => q.subject).filter(Boolean))];
+  const shareUrl = window.location.origin + (subjects.length === 1 ? `/pyq/${subjects[0]}` : '/');
+  const shareText = r ? `I scored ${r.correct}/${r.total} (${r.accuracy}%) on "${quiz.title}", previous-year questions on QuestionHour. Can you beat it?` : '';
   return (
     <>
       <p><Link to="/" className="back">← Overview</Link></p>
@@ -228,6 +241,7 @@ function Results({ quiz, smart }: { quiz: QuizFull; smart: () => void }) {
       )}
       <div className="row res-actions">
         <Link className="btn light" to="/">Back to Overview</Link>
+        {done && <button className="btn primary" onClick={() => setSharing(true)}>Share result</button>}
         {quiz.challengeId
           ? <Link className="btn primary" to={`/challenge/${quiz.challengeId}`}>See challenge results</Link>
           : quiz.status === 'finished' && <Link className="btn" to={`/friends?tab=challenges&quiz=${quiz.id}`}>Challenge a friend</Link>}
@@ -238,6 +252,15 @@ function Results({ quiz, smart }: { quiz: QuizFull; smart: () => void }) {
       <h3 className="h3">Your answers</h3>
       <p className="muted">Your answer and the correct answer for every question. Tap a question for the explanation, the papers it appeared in, and to bookmark it.</p>
       <AnswerList quiz={quiz} />
+      {sharing && r && (
+        <ShareSheet
+          heading="Share your result"
+          make={() => quizCardImage({ name: user?.name ?? '', title: quiz.title, correct: r.correct, total: r.total, accuracy: r.accuracy, marks: r.marks, maxMarks: r.maxMarks, exam })}
+          text={shareText} url={shareUrl} fileName={`questionhour-result-${quiz.id}.png`}
+          onClose={() => setSharing(false)}
+        />
+      )}
+      <NewBadgePopup summary={summary} />
     </>
   );
 }

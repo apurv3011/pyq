@@ -158,7 +158,7 @@ export function Badge({ look, size = 96, locked = false, title }: { look: BadgeL
   const url = (s: string) => `url(#${id(s)})`;
   const labelSize = look.label.length > 7 ? 7.4 : look.label.length > 5 ? 8.6 : 10;
   return (
-    <svg className={'badge-svg' + (locked ? ' locked' : '')} width={size} height={(size * 130) / 120} viewBox="0 0 120 130" role="img" aria-label={title}>
+    <svg xmlns="http://www.w3.org/2000/svg" className={'badge-svg' + (locked ? ' locked' : '')} width={size} height={(size * 130) / 120} viewBox="0 0 120 130" role="img" aria-label={title}>
       {title && <title>{title}</title>}
       <defs>
         <linearGradient id={id('m')} x1="0" y1="0" x2="1" y2="1">
