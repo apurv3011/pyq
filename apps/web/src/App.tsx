@@ -21,6 +21,7 @@ const Resources = lazy(() => import('./pages/Resources'));
 const Constitution = lazy(() => import('./pages/Constitution'));
 import Login from './pages/auth/Login';
 const Signup = lazy(() => import('./pages/auth/Signup'));
+const Landing = lazy(() => import('./pages/Landing'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
 const Verify = lazy(() => import('./pages/auth/Verify'));
 const Welcome = lazy(() => import('./pages/auth/Welcome'));
@@ -125,6 +126,8 @@ function Gate() {
   const loc = useLocation();
   if (user === undefined) return <div className="splash"><Brand /><p className="muted">Loading…</p></div>;
   if (!user) {
+    // the public home page, for visitors and search engines
+    if (loc.pathname === '/') return <Landing />;
     if (AUTH_PATHS.includes(loc.pathname)) {
       return <Routes><Route path="/login" element={<Login />} /><Route path="/signup" element={<Signup />} /><Route path="/forgot" element={<Forgot />} /></Routes>;
     }
