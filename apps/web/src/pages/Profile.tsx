@@ -8,6 +8,8 @@ import { ago } from '../lib/time';
 import { avatarSrc, isAvatarCode } from '../lib/avatar';
 import { AvatarMaker } from '../lib/AvatarMaker';
 import { Badge, badgeLook, levelLook, LEVEL_NAMES } from '../lib/Badge';
+import { BadgeShareSheet, NewBadgePopup, ShareButton, type BadgeShareInfo } from '../lib/BadgeShare';
+import { svgIn } from '../lib/shareCards';
 import type { Activity, Profile, RecentItem, SkillRow, Summary } from '../types';
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
@@ -216,6 +218,7 @@ export default function ProfilePage() {
   const sum = useAsync(() => api.summary(), []);
   const act = useAsync(() => api.activity(), []);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState<BadgeShareInfo | null>(null);
   const [theme, setTheme] = useTheme();
   const { user, logout } = useAuth();
   if (prof.error) return <p className="err">{prof.error}</p>;
@@ -223,6 +226,8 @@ export default function ProfilePage() {
   if (!p) return <p className="muted">Loading…</p>;
   const next = s?.level.next;
   const earned = s?.badges.filter((b) => b.earned) ?? [];
+  const shareFrom = (e: React.MouseEvent<HTMLElement>, info: Omit<BadgeShareInfo, 'svg'>) =>
+    setSharing({ ...info, svg: svgIn(e.currentTarget.closest('.pcard.badges, .badge-item')) });
   const row = (icon: string, text: string, href?: string) =>
     <li><span className="ico">{icon}</span>{href ? <a href={href} target="_blank" rel="noreferrer">{text}</a> : text}</li>;
   return (
@@ -323,6 +328,7 @@ export default function ProfilePage() {
                 {next
                   ? <small className="muted">{(next.at - s.solved).toLocaleString()} more solved to {next.name}</small>
                   : <small className="muted">Top level reached</small>}
+                <ShareButton label="Share level" onClick={(e) => shareFrom(e, { kind: 'level', name: s.level.name, description: next ? `Level ${Math.max(1, LEVEL_NAMES.indexOf(s.level.name) + 1)} of ${LEVEL_NAMES.length}` : 'The top level' })} />
               </>
             ) : <p className="muted">Loading…</p>}
           </div>
@@ -339,6 +345,7 @@ export default function ProfilePage() {
                   <Badge look={badgeLook(b.id, b.name)} size={82} title={b.name} />
                   <b>{b.name}</b>
                   <small className="muted">{b.description}</small>
+                  <ShareButton onClick={(e) => shareFrom(e, { kind: 'badge', name: b.name, description: b.description })} />
                 </div>
               ))}
             </div>
@@ -353,6 +360,8 @@ export default function ProfilePage() {
         </div>
         <Recent />
       </main>
+      {sharing && <BadgeShareSheet info={sharing} onClose={() => setSharing(null)} />}
+      <NewBadgePopup summary={s} />
     </div>
   );
 }
